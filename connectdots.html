@@ -1,0 +1,941 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For Jasleena — Connect the Dots</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Romantic Script & Clean Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Custom styling for romantic theme & touch responsiveness */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            touch-action: none; /* Prevent pull-to-refresh & scrolling during canvas drawing */
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at 50% 25%, #2a1226 0%, #160918 55%, #0c040e 100%);
+            color: #fff5f8;
+        }
+
+        .font-script {
+            font-family: 'Great Vibes', cursive;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* Subtle glassmorphism for controls */
+        .glass-pill {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 182, 206, 0.25);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        .btn-romantic {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .btn-romantic:active {
+            transform: scale(0.93);
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .animate-float {
+            animation: floatSlow 3.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="relative w-full h-full flex flex-col justify-between">
+
+    <!-- Top Header & Controls Bar -->
+    <header class="relative z-20 w-full px-3 pt-3 pb-1 sm:px-6 sm:pt-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <!-- Title & Progress -->
+        <div class="glass-pill rounded-2xl px-3.5 py-2 flex items-center gap-2.5 pointer-events-auto">
+            <span class="text-pink-400 text-lg animate-pulse">♥</span>
+            <div>
+                <h1 class="text-xs sm:text-sm font-bold tracking-wide text-pink-100 leading-tight">
+                    A Secret Note for Jass
+                </h1>
+                <p id="progressText" class="text-[11px] sm:text-xs text-pink-300/80 font-medium">
+                    Tap or drag from dot <span class="text-amber-300 font-bold">1</span> to <span class="text-pink-200 font-bold">2</span>
+                </p>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <button id="hintBtn" class="btn-romantic glass-pill hover:bg-pink-500/20 text-pink-100 text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5" title="Highlight next dot">
+                <svg class="w-3.5 h-3.5 text-amber-300" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.34.208-.646.477-.859a4 4 0 10-4.954 0c.27.213.462.519.476.859h4.002z"/>
+                </svg>
+                <span>Hint</span>
+            </button>
+
+            <button id="autoBtn" class="btn-romantic glass-pill hover:bg-pink-500/20 text-pink-100 text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5" title="Auto-connect remaining dots">
+                <svg class="w-3.5 h-3.5 text-pink-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                </svg>
+                <span id="autoBtnLabel">Magic Draw</span>
+            </button>
+
+            <button id="resetBtn" class="btn-romantic glass-pill hover:bg-rose-500/25 text-pink-200 text-xs font-semibold px-3 py-2 rounded-xl" title="Start over">
+                Reset
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Interactive Canvas -->
+    <main id="canvasContainer" class="relative flex-1 w-full h-full overflow-hidden">
+        <canvas id="dotCanvas"></canvas>
+
+        <!-- Celebration Overlay Banner (Appears gently when finished) -->
+        <div id="finaleBanner" class="hidden fixed inset-x-0 bottom-16 sm:bottom-20 z-30 flex justify-center px-4 pointer-events-none">
+            <div class="glass-pill bg-rose-950/80 border-pink-400/50 rounded-3xl px-6 py-4 max-w-md w-full text-center shadow-2xl pointer-events-auto transform transition-all duration-500 scale-95 opacity-0" id="finaleCard">
+                <div class="text-2xl mb-1">💖 ✨ ∞ ✨ 💖</div>
+                <h2 class="font-script text-3xl sm:text-4xl text-pink-200 tracking-wide">
+                    Jasleena Saluja
+                </h2>
+                <p class="text-xs sm:text-sm text-pink-100/90 mt-1 font-medium">
+                    I love you 3000 to infinity &amp; beyond!
+                </p>
+                <div class="mt-3 flex justify-center gap-2">
+                    <button id="celebrateMoreBtn" class="btn-romantic bg-gradient-to-r from-pink-500 to-rose-500 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg shadow-pink-500/30">
+                        Send More Hearts ♥
+                    </button>
+                    <button id="closeBannerBtn" class="btn-romantic bg-white/10 hover:bg-white/20 text-pink-100 text-xs font-semibold px-4 py-2 rounded-full">
+                        View Artwork
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom Footer with Signature on the Right Side -->
+    <footer class="relative z-20 w-full px-4 pb-3 pt-1 sm:px-8 sm:pb-5 flex items-end justify-between pointer-events-none">
+        <!-- Subtle Progress Bar on Left -->
+        <div class="flex flex-col gap-1 w-32 sm:w-48">
+            <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                <div id="progressBar" class="h-full bg-gradient-to-r from-amber-300 via-pink-400 to-rose-500 transition-all duration-300 rounded-full" style="width: 0%"></div>
+            </div>
+            <span id="percentText" class="text-[10px] text-pink-300/70 font-medium">0% revealed</span>
+        </div>
+
+        <!-- Requested Signature: "xoxo, Gagan" at the bottom right -->
+        <div class="text-right animate-float select-none">
+            <p class="font-script text-3xl sm:text-4xl md:text-5xl text-transparent bg-clip-text bg-gradient-to-r from-pink-200 via-rose-200 to-amber-200 drop-shadow-[0_2px_10px_rgba(244,114,182,0.5)] pr-1">
+                xoxo, Gagan
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * Connect-the-Dots Romantic Message Web App
+         * Message: "Jasleena Saluja, I love you 3000 to infinity"
+         * Signature: "xoxo, Gagan" at bottom right
+         */
+
+        // ==========================================
+        // 1. VECTOR STROKE FONT DEFINITION (0..1 space)
+        // ==========================================
+        // Each character has:
+        // - w: normalized width (relative to character height 1.0)
+        // - strokes: array of strokes, each stroke is an array of [x, y] points.
+        // Breaking characters into clean strokes prevents messy diagonal jump lines across letters!
+        const GLYPHS = {
+            'J': {
+                w: 0.56,
+                strokes: [
+                    [[0.12, 0.0], [0.54, 0.0]],
+                    [[0.36, 0.0], [0.36, 0.78], [0.26, 0.96], [0.10, 0.96], [0.02, 0.80]]
+                ]
+            },
+            'A': {
+                w: 0.68,
+                strokes: [
+                    [[0.02, 1.0], [0.34, 0.0], [0.66, 1.0]],
+                    [[0.14, 0.66], [0.54, 0.66]]
+                ]
+            },
+            'S': {
+                w: 0.60,
+                strokes: [
+                    [[0.56, 0.16], [0.42, 0.0], [0.16, 0.0], [0.04, 0.18], [0.08, 0.40], [0.52, 0.58], [0.56, 0.82], [0.42, 1.0], [0.14, 1.0], [0.02, 0.84]]
+                ]
+            },
+            'L': {
+                w: 0.52,
+                strokes: [
+                    [[0.06, 0.0], [0.06, 1.0], [0.50, 1.0]]
+                ]
+            },
+            'E': {
+                w: 0.54,
+                strokes: [
+                    [[0.52, 0.0], [0.06, 0.0], [0.06, 1.0], [0.52, 1.0]],
+                    [[0.06, 0.50], [0.44, 0.50]]
+                ]
+            },
+            'N': {
+                w: 0.64,
+                strokes: [
+                    [[0.06, 1.0], [0.06, 0.0], [0.58, 1.0], [0.58, 0.0]]
+                ]
+            },
+            'U': {
+                w: 0.62,
+                strokes: [
+                    [[0.06, 0.0], [0.06, 0.78], [0.18, 0.98], [0.44, 0.98], [0.56, 0.78], [0.56, 0.0]]
+                ]
+            },
+            ',': {
+                w: 0.24,
+                strokes: [
+                    [[0.14, 0.84], [0.14, 1.02], [0.04, 1.18]]
+                ]
+            },
+            'I': {
+                w: 0.42,
+                strokes: [
+                    [[0.06, 0.0], [0.36, 0.0]],
+                    [[0.21, 0.0], [0.21, 1.0]],
+                    [[0.06, 1.0], [0.36, 1.0]]
+                ]
+            },
+            'O': {
+                w: 0.66,
+                strokes: [
+                    [[0.22, 0.0], [0.44, 0.0], [0.62, 0.24], [0.62, 0.76], [0.44, 1.0], [0.22, 1.0], [0.04, 0.76], [0.04, 0.24], [0.22, 0.0]]
+                ]
+            },
+            'V': {
+                w: 0.64,
+                strokes: [
+                    [[0.04, 0.0], [0.32, 1.0], [0.60, 0.0]]
+                ]
+            },
+            'Y': {
+                w: 0.62,
+                strokes: [
+                    [[0.04, 0.0], [0.31, 0.48], [0.58, 0.0]],
+                    [[0.31, 0.48], [0.31, 1.0]]
+                ]
+            },
+            '3': {
+                w: 0.58,
+                strokes: [
+                    [[0.06, 0.14], [0.22, 0.0], [0.44, 0.0], [0.54, 0.20], [0.44, 0.44], [0.24, 0.48]],
+                    [[0.44, 0.48], [0.56, 0.72], [0.44, 1.0], [0.20, 1.0], [0.04, 0.84]]
+                ]
+            },
+            '0': {
+                w: 0.60,
+                strokes: [
+                    [[0.20, 0.0], [0.40, 0.0], [0.56, 0.24], [0.56, 0.76], [0.40, 1.0], [0.20, 1.0], [0.04, 0.76], [0.04, 0.24], [0.20, 0.0]]
+                ]
+            },
+            'T': {
+                w: 0.58,
+                strokes: [
+                    [[0.04, 0.0], [0.54, 0.0]],
+                    [[0.29, 0.0], [0.29, 1.0]]
+                ]
+            },
+            'F': {
+                w: 0.52,
+                strokes: [
+                    [[0.50, 0.0], [0.06, 0.0], [0.06, 1.0]],
+                    [[0.06, 0.48], [0.42, 0.48]]
+                ]
+            },
+            '∞': {
+                w: 0.96,
+                strokes: [
+                    [[0.48, 0.50], [0.28, 0.22], [0.08, 0.26], [0.02, 0.50], [0.08, 0.74], [0.28, 0.78], [0.48, 0.50], [0.68, 0.22], [0.88, 0.26], [0.94, 0.50], [0.88, 0.74], [0.68, 0.78], [0.48, 0.50]]
+                ]
+            },
+            ' ': {
+                w: 0.36,
+                strokes: []
+            }
+        };
+
+        // The 5-line romantic layout so every letter has generous breathing room on mobile & desktop
+        const MESSAGE_LINES = [
+            "JASLEENA",
+            "SALUJA,",
+            "I LOVE YOU",
+            "3000 TO",
+            "INFINITY ∞"
+        ];
+
+        // ==========================================
+        // 2. STATE & AUDIO ENGINE
+        // ==========================================
+        const canvas = document.getElementById('dotCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvasContainer');
+
+        // UI Elements
+        const progressText = document.getElementById('progressText');
+        const progressBar = document.getElementById('progressBar');
+        const percentText = document.getElementById('percentText');
+        const hintBtn = document.getElementById('hintBtn');
+        const autoBtn = document.getElementById('autoBtn');
+        const autoBtnLabel = document.getElementById('autoBtnLabel');
+        const resetBtn = document.getElementById('resetBtn');
+        const finaleBanner = document.getElementById('finaleBanner');
+        const finaleCard = document.getElementById('finaleCard');
+        const celebrateMoreBtn = document.getElementById('celebrateMoreBtn');
+        const closeBannerBtn = document.getElementById('closeBannerBtn');
+
+        // Puzzle data structures
+        let strokes = [];          // Array of stroke objects: { dots: [ { nx, ny, x, y, indexInStroke } ], completedCount: 0 }
+        let currentStrokeIdx = 0;  // Which stroke is currently active
+        let totalSegments = 0;
+        let connectedSegments = 0;
+        let isCompleted = false;
+
+        // Interaction state
+        let isDragging = false;
+        let pointerPos = { x: 0, y: 0 };
+        let hintPulseTime = 0;
+        let autoPlayInterval = null;
+
+        // Visual effects
+        let particles = [];
+        let ambientStars = [];
+        let animTime = 0;
+
+        // Gentle Web Audio chime synthesizer (no external files)
+        let audioCtx = null;
+        function playChime(stepIndex, isStrokeFinish = false) {
+            try {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContext();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                // Pentatonic romantic scale frequencies
+                const notes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66];
+                const freq = notes[stepIndex % notes.length];
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = isStrokeFinish ? 'triangle' : 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                if (isStrokeFinish) {
+                    osc.frequency.exponentialRampToValueAtTime(freq * 1.25, audioCtx.currentTime + 0.18);
+                }
+
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + (isStrokeFinish ? 0.35 : 0.2));
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + (isStrokeFinish ? 0.36 : 0.21));
+            } catch (e) {
+                // Ignore audio errors if blocked by browser policy
+            }
+        }
+
+        // ==========================================
+        // 3. BUILD NORMALIZED COORDINATES
+        // ==========================================
+        function buildPuzzleStrokes() {
+            strokes = [];
+            totalSegments = 0;
+            connectedSegments = 0;
+            currentStrokeIdx = 0;
+            isCompleted = false;
+
+            const letterSpacing = 0.16;
+            const lineHeight = 1.0;
+            const lineGap = 0.56;
+
+            // Measure each line's normalized width
+            const lineMetrics = MESSAGE_LINES.map(line => {
+                let width = 0;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    const glyph = GLYPHS[ch] || GLYPHS[' '];
+                    width += glyph.w;
+                    if (i < line.length - 1) width += letterSpacing;
+                }
+                return { text: line, width };
+            });
+
+            const maxLineWidth = Math.max(...lineMetrics.map(m => m.width));
+            const totalHeight = MESSAGE_LINES.length * lineHeight + (MESSAGE_LINES.length - 1) * lineGap;
+
+            // Generate strokes in normalized bounding box [0..1, 0..1]
+            lineMetrics.forEach((metric, lineIdx) => {
+                let cursorX = (maxLineWidth - metric.width) / 2;
+                const cursorY = lineIdx * (lineHeight + lineGap);
+
+                for (let c = 0; c < metric.text.length; c++) {
+                    const ch = metric.text[c];
+                    const glyph = GLYPHS[ch] || GLYPHS[' '];
+
+                    glyph.strokes.forEach(rawPoints => {
+                        if (rawPoints.length < 2) return;
+                        const dotObjs = rawPoints.map((pt, idx) => ({
+                            nx: (cursorX + pt[0]) / maxLineWidth,
+                            ny: (cursorY + pt[1]) / totalHeight,
+                            x: 0,
+                            y: 0,
+                            num: idx + 1
+                        }));
+
+                        strokes.push({
+                            dots: dotObjs,
+                            connectedCount: 0 // 0 means 0 segments connected (waiting for dot 2)
+                        });
+                        totalSegments += (dotObjs.length - 1);
+                    });
+
+                    cursorX += glyph.w + letterSpacing;
+                }
+            });
+
+            updateProgressUI();
+        }
+
+        // ==========================================
+        // 4. RESPONSIVE CANVAS RESIZE & MAPPING
+        // ==========================================
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const w = rect.width;
+            const h = rect.height;
+
+            // Compute padded drawing box preserving aspect ratio
+            const padX = Math.max(22, w * 0.06);
+            const padTop = Math.max(16, h * 0.04);
+            const padBottom = Math.max(24, h * 0.06);
+
+            const availW = w - padX * 2;
+            const availH = h - padTop - padBottom;
+
+            // Target aspect ratio of the 5-line text block (~1.12 on desktop, fits nicely on portrait mobile)
+            const targetAspect = 1.08;
+            let drawW = availW;
+            let drawH = drawW / targetAspect;
+
+            if (drawH > availH) {
+                drawH = availH;
+                drawW = drawH * targetAspect;
+            }
+
+            const offsetX = (w - drawW) / 2;
+            const offsetY = padTop + (availH - drawH) / 2;
+
+            // Project normalized coordinates onto screen coordinates
+            strokes.forEach(stroke => {
+                stroke.dots.forEach(dot => {
+                    dot.x = offsetX + dot.nx * drawW;
+                    dot.y = offsetY + dot.ny * drawH;
+                });
+            });
+
+            // Re-seed ambient twinkling stars if empty
+            if (ambientStars.length === 0) {
+                for (let i = 0; i < 42; i++) {
+                    ambientStars.push({
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        r: Math.random() * 1.6 + 0.4,
+                        phase: Math.random() * Math.PI * 2,
+                        speed: 0.015 + Math.random() * 0.025
+                    });
+                }
+            }
+        }
+
+        // ==========================================
+        // 5. GAMEPLAY & CONNECTION LOGIC
+        // ==========================================
+        function getActiveStroke() {
+            if (currentStrokeIdx >= strokes.length) return null;
+            return strokes[currentStrokeIdx];
+        }
+
+        function getCurrentTargetDot() {
+            const stroke = getActiveStroke();
+            if (!stroke) return null;
+            // Dot 0 is automatically the anchor of the active stroke; user connects to dot index (connectedCount + 1)
+            const nextIdx = stroke.connectedCount + 1;
+            return stroke.dots[nextIdx] || null;
+        }
+
+        function getCurrentAnchorDot() {
+            const stroke = getActiveStroke();
+            if (!stroke) return null;
+            return stroke.dots[stroke.connectedCount] || null;
+        }
+
+        function spawnSparkles(x, y, count = 12, isHeartBurst = false) {
+            const colors = ['#ffd166', '#ff758f', '#ff4d6d', '#ffc2d1', '#ffffff'];
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+                const speed = isHeartBurst ? (1.5 + Math.random() * 4.5) : (0.8 + Math.random() * 2.5);
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - (isHeartBurst ? 1.2 : 0.3),
+                    size: isHeartBurst ? (6 + Math.random() * 6) : (2 + Math.random() * 2.5),
+                    alpha: 1,
+                    decay: isHeartBurst ? (0.012 + Math.random() * 0.01) : (0.025 + Math.random() * 0.02),
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    isHeart: isHeartBurst || Math.random() < 0.35
+                });
+            }
+        }
+
+        function connectNextDot() {
+            if (isCompleted) return;
+            const stroke = getActiveStroke();
+            if (!stroke) return;
+
+            const targetDot = getCurrentTargetDot();
+            if (!targetDot) return;
+
+            stroke.connectedCount++;
+            connectedSegments++;
+
+            const strokeFinished = stroke.connectedCount >= stroke.dots.length - 1;
+            spawnSparkles(targetDot.x, targetDot.y, strokeFinished ? 18 : 10, strokeFinished);
+            playChime(connectedSegments, strokeFinished);
+
+            if (strokeFinished) {
+                currentStrokeIdx++;
+            }
+
+            if (currentStrokeIdx >= strokes.length) {
+                triggerGrandFinale();
+            } else {
+                updateProgressUI();
+            }
+        }
+
+        function updateProgressUI() {
+            const pct = totalSegments > 0 ? Math.round((connectedSegments / totalSegments) * 100) : 0;
+            progressBar.style.width = `${pct}%`;
+            percentText.textContent = `${pct}% revealed`;
+
+            if (isCompleted) {
+                progressText.innerHTML = `<span class="text-amber-300 font-bold">Complete!</span> I love you 3000 to infinity ♥`;
+                return;
+            }
+
+            const stroke = getActiveStroke();
+            if (stroke) {
+                const fromNum = stroke.connectedCount + 1;
+                const toNum = stroke.connectedCount + 2;
+                progressText.innerHTML = `Connect <span class="text-amber-300 font-bold">${fromNum}</span> → <span class="text-pink-200 font-bold">${toNum}</span> <span class="text-pink-300/60">(Stroke ${currentStrokeIdx + 1}/${strokes.length})</span>`;
+            }
+        }
+
+        function triggerGrandFinale() {
+            isCompleted = true;
+            isDragging = false;
+            stopAutoPlay();
+            updateProgressUI();
+
+            // Burst hearts across the whole screen
+            const rect = container.getBoundingClientRect();
+            for (let i = 0; i < 9; i++) {
+                setTimeout(() => {
+                    spawnSparkles(
+                        rect.width * (0.15 + Math.random() * 0.7),
+                        rect.height * (0.2 + Math.random() * 0.6),
+                        16,
+                        true
+                    );
+                }, i * 160);
+            }
+
+            // Show celebration banner
+            finaleBanner.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                finaleCard.classList.remove('scale-95', 'opacity-0');
+                finaleCard.classList.add('scale-100', 'opacity-100');
+            });
+        }
+
+        // ==========================================
+        // 6. TOUCH & MOUSE POINTER HANDLERS
+        // ==========================================
+        function getPointerCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            if (e.touches && e.touches.length > 0) {
+                return {
+                    x: e.touches[0].clientX - rect.left,
+                    y: e.touches[0].clientY - rect.top
+                };
+            }
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+        }
+
+        function handlePointerDown(e) {
+            if (e.cancelable) e.preventDefault();
+            if (isCompleted) return;
+
+            const pos = getPointerCoords(e);
+            pointerPos = pos;
+
+            const anchor = getCurrentAnchorDot();
+            const target = getCurrentTargetDot();
+            if (!anchor || !target) return;
+
+            // Generous touch hit radius (34px) so mobile taps feel effortless
+            const hitRadius = 34;
+            const distToTarget = Math.hypot(pos.x - target.x, pos.y - target.y);
+            const distToAnchor = Math.hypot(pos.x - anchor.x, pos.y - anchor.y);
+
+            // Allow either tapping directly on the next target dot OR dragging from the anchor dot
+            if (distToTarget <= hitRadius) {
+                connectNextDot();
+                isDragging = true;
+            } else if (distToAnchor <= hitRadius) {
+                isDragging = true;
+            }
+        }
+
+        function handlePointerMove(e) {
+            if (e.cancelable) e.preventDefault();
+            if (!isDragging || isCompleted) return;
+
+            const pos = getPointerCoords(e);
+            pointerPos = pos;
+
+            const target = getCurrentTargetDot();
+            if (!target) return;
+
+            const hitRadius = 30;
+            const dist = Math.hypot(pos.x - target.x, pos.y - target.y);
+            if (dist <= hitRadius) {
+                connectNextDot();
+            }
+        }
+
+        function handlePointerUp(e) {
+            if (e.cancelable) e.preventDefault();
+            isDragging = false;
+        }
+
+        canvas.addEventListener('mousedown', handlePointerDown);
+        window.addEventListener('mousemove', handlePointerMove);
+        window.addEventListener('mouseup', handlePointerUp);
+
+        canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+        canvas.addEventListener('touchmove', handlePointerMove, { passive: false });
+        canvas.addEventListener('touchend', handlePointerUp, { passive: false });
+
+        // ==========================================
+        // 7. CONTROL BUTTONS (HINT, MAGIC DRAW, RESET)
+        // ==========================================
+        hintBtn.addEventListener('click', () => {
+            if (isCompleted) return;
+            hintPulseTime = 90; // ~1.5 seconds of strong beacon pulse
+            const target = getCurrentTargetDot();
+            if (target) {
+                spawnSparkles(target.x, target.y, 8, false);
+            }
+        });
+
+        function stopAutoPlay() {
+            if (autoPlayInterval) {
+                clearInterval(autoPlayInterval);
+                autoPlayInterval = null;
+                autoBtnLabel.textContent = 'Magic Draw';
+            }
+        }
+
+        autoBtn.addEventListener('click', () => {
+            if (isCompleted) return;
+            if (autoPlayInterval) {
+                stopAutoPlay();
+                return;
+            }
+            autoBtnLabel.textContent = 'Pause';
+            autoPlayInterval = setInterval(() => {
+                if (isCompleted) {
+                    stopAutoPlay();
+                } else {
+                    connectNextDot();
+                }
+            }, 95);
+        });
+
+        resetBtn.addEventListener('click', () => {
+            stopAutoPlay();
+            finaleCard.classList.add('scale-95', 'opacity-0');
+            finaleCard.classList.remove('scale-100', 'opacity-100');
+            setTimeout(() => finaleBanner.classList.add('hidden'), 300);
+
+            buildPuzzleStrokes();
+            resizeCanvas();
+        });
+
+        celebrateMoreBtn.addEventListener('click', () => {
+            const rect = container.getBoundingClientRect();
+            for (let i = 0; i < 6; i++) {
+                spawnSparkles(
+                    rect.width * (0.15 + Math.random() * 0.7),
+                    rect.height * (0.2 + Math.random() * 0.6),
+                    15,
+                    true
+                );
+            }
+            playChime(Math.floor(Math.random() * 7), true);
+        });
+
+        closeBannerBtn.addEventListener('click', () => {
+            finaleCard.classList.add('scale-95', 'opacity-0');
+            finaleCard.classList.remove('scale-100', 'opacity-100');
+            setTimeout(() => finaleBanner.classList.add('hidden'), 300);
+        });
+
+        // ==========================================
+        // 8. RENDERING ENGINE
+        // ==========================================
+        function drawHeart(ctx, x, y, size, color, alpha = 1) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = color;
+            ctx.translate(x, y);
+            ctx.beginPath();
+            const topCurveHeight = size * 0.3;
+            ctx.moveTo(0, topCurveHeight);
+            ctx.bezierCurveTo(0, 0, -size / 2, 0, -size / 2, topCurveHeight);
+            ctx.bezierCurveTo(-size / 2, (size + topCurveHeight) / 2, 0, (size + topCurveHeight) / 1.4, 0, size);
+            ctx.bezierCurveTo(0, (size + topCurveHeight) / 1.4, size / 2, (size + topCurveHeight) / 2, size / 2, topCurveHeight);
+            ctx.bezierCurveTo(size / 2, 0, 0, 0, 0, topCurveHeight);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function render() {
+            animTime += 0.04;
+            if (hintPulseTime > 0) hintPulseTime--;
+
+            const rect = container.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // 1. Draw subtle twinkling stars in background
+            ambientStars.forEach(star => {
+                const twinkle = 0.25 + 0.55 * Math.sin(animTime * 1.4 + star.phase);
+                ctx.fillStyle = `rgba(255, 220, 235, ${twinkle})`;
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 2. Draw faint dotted preview guides for uncompleted strokes so the layout feels inviting
+            strokes.forEach((stroke, sIdx) => {
+                if (sIdx < currentStrokeIdx) return;
+                ctx.save();
+                ctx.strokeStyle = sIdx === currentStrokeIdx
+                    ? 'rgba(255, 194, 209, 0.20)'
+                    : 'rgba(255, 194, 209, 0.07)';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([3, 6]);
+                ctx.beginPath();
+                stroke.dots.forEach((dot, dIdx) => {
+                    if (dIdx === 0) ctx.moveTo(dot.x, dot.y);
+                    else ctx.lineTo(dot.x, dot.y);
+                });
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 3. Draw all completed glowing lines
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            strokes.forEach((stroke, sIdx) => {
+                if (stroke.connectedCount <= 0) return;
+
+                // Outer romantic glow
+                ctx.shadowColor = isCompleted ? '#ff4d6d' : '#ff758f';
+                ctx.shadowBlur = isCompleted ? (14 + Math.sin(animTime * 2) * 5) : 10;
+                ctx.strokeStyle = isCompleted ? '#ffd6e0' : '#ff8fa3';
+                ctx.lineWidth = isCompleted ? 4.2 : 3.4;
+
+                ctx.beginPath();
+                for (let i = 0; i <= stroke.connectedCount; i++) {
+                    const pt = stroke.dots[i];
+                    if (i === 0) ctx.moveTo(pt.x, pt.y);
+                    else ctx.lineTo(pt.x, pt.y);
+                }
+                ctx.stroke();
+
+                // Crisp bright inner core line
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = '#fff5f8';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            });
+            ctx.restore();
+
+            // 4. Draw active elastic drag line from current anchor dot to finger/cursor
+            if (isDragging && !isCompleted) {
+                const anchor = getCurrentAnchorDot();
+                if (anchor) {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(255, 209, 102, 0.85)';
+                    ctx.lineWidth = 2.5;
+                    ctx.setLineDash([5, 5]);
+                    ctx.beginPath();
+                    ctx.moveTo(anchor.x, anchor.y);
+                    ctx.lineTo(pointerPos.x, pointerPos.y);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            // 5. Draw Dots & Numbers
+            const activeStroke = getActiveStroke();
+            const targetDot = getCurrentTargetDot();
+            const anchorDot = getCurrentAnchorDot();
+
+            strokes.forEach((stroke, sIdx) => {
+                const isStrokeDone = sIdx < currentStrokeIdx || isCompleted;
+                const isStrokeActive = sIdx === currentStrokeIdx && !isCompleted;
+
+                stroke.dots.forEach((dot, dIdx) => {
+                    const isTarget = isStrokeActive && dot === targetDot;
+                    const isAnchor = isStrokeActive && dot === anchorDot;
+                    const isDotConnected = isStrokeDone || (isStrokeActive && dIdx <= stroke.connectedCount);
+
+                    // Target dot pulsing halo
+                    if (isTarget) {
+                        const pulseScale = hintPulseTime > 0
+                            ? 16 + Math.sin(animTime * 6) * 8
+                            : 10 + Math.sin(animTime * 3.5) * 4;
+
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.arc(dot.x, dot.y, pulseScale, 0, Math.PI * 2);
+                        ctx.fillStyle = hintPulseTime > 0
+                            ? 'rgba(255, 209, 102, 0.35)'
+                            : 'rgba(255, 117, 143, 0.28)';
+                        ctx.fill();
+                        ctx.restore();
+                    }
+
+                    // Dot circle
+                    const radius = isTarget ? 5.5 : isAnchor ? 5 : isDotConnected ? 3.2 : 3.4;
+                    ctx.beginPath();
+                    ctx.arc(dot.x, dot.y, radius, 0, Math.PI * 2);
+
+                    if (isTarget) {
+                        ctx.fillStyle = '#ffd166'; // Warm gold for the next dot to tap/connect
+                    } else if (isAnchor) {
+                        ctx.fillStyle = '#ff4d6d'; // Rose crimson for current starting point
+                    } else if (isDotConnected) {
+                        ctx.fillStyle = '#ffe5ec';
+                    } else if (isStrokeActive) {
+                        ctx.fillStyle = 'rgba(255, 194, 209, 0.85)';
+                    } else {
+                        ctx.fillStyle = 'rgba(255, 194, 209, 0.32)';
+                    }
+                    ctx.fill();
+
+                    // Show dot numbers cleanly for the active stroke (and faint numbers for upcoming strokes)
+                    if (!isCompleted && (isStrokeActive || sIdx === currentStrokeIdx + 1)) {
+                        ctx.font = isTarget ? 'bold 11px "Plus Jakarta Sans", sans-serif' : '600 9.5px "Plus Jakarta Sans", sans-serif';
+                        ctx.fillStyle = isTarget
+                            ? '#ffd166'
+                            : isStrokeActive
+                                ? 'rgba(255, 240, 245, 0.92)'
+                                : 'rgba(255, 194, 209, 0.35)';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'bottom';
+                        ctx.fillText(dot.num, dot.x, dot.y - (radius + 3));
+                    }
+                });
+            });
+
+            // 6. Update & draw sparkle/heart particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.03; // Gentle gravity
+                p.alpha -= p.decay;
+
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                if (p.isHeart) {
+                    drawHeart(ctx, p.x, p.y, p.size, p.color, p.alpha);
+                } else {
+                    ctx.save();
+                    ctx.globalAlpha = p.alpha;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            requestAnimationFrame(render);
+        }
+
+        // Initialize on window load
+        window.onload = function () {
+            buildPuzzleStrokes();
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            render();
+        };
+    </script>
+</body>
+</html>
