@@ -1,0 +1,1607 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Catch the Brightest Stars for Jass ✨</title>
+  <style>
+    /* ==========================================================================
+       1. BASE RESET & MOBILE SAFARI TOUCH OPTIMIZATION
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: manipulation;
+      background: radial-gradient(circle at 50% 25%, #151236 0%, #0a0c24 52%, #060818 100%);
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    /* ==========================================================================
+       2. NON-BLOCKING BACKGROUND & CONSTELLATION LAYERS (pointer-events: none)
+       ========================================================================== */
+    #skyCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    #heartSvg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .constellation-perimeter {
+      fill: rgba(255, 130, 185, 0.03);
+      stroke: rgba(255, 195, 225, 0.24);
+      stroke-width: 1.5;
+      stroke-dasharray: 4 5;
+      transition: stroke 0.5s ease, fill 0.5s ease, filter 0.5s ease;
+    }
+
+    .constellation-web {
+      fill: none;
+      stroke: rgba(185, 210, 255, 0.14);
+      stroke-width: 1;
+      transition: stroke 0.5s ease;
+    }
+
+    .constellation-progress {
+      fill: none;
+      stroke: #ffd56b;
+      stroke-width: 2.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 0 8px rgba(255, 213, 107, 0.85));
+      transition: all 0.4s ease;
+    }
+
+    /* Illuminated heart state as score increases and upon 5/5 victory */
+    body.victory-mode .constellation-perimeter {
+      fill: rgba(255, 126, 179, 0.11);
+      stroke: rgba(255, 213, 107, 0.85);
+      stroke-width: 2.6;
+      stroke-dasharray: none;
+      filter: drop-shadow(0 0 14px rgba(255, 126, 179, 0.75));
+    }
+
+    body.victory-mode .constellation-web {
+      stroke: rgba(255, 213, 107, 0.42);
+      stroke-width: 1.4;
+    }
+
+    /* ==========================================================================
+       3. TOP HUD (Container non-blocking; interactive controls auto)
+       ========================================================================== */
+    .hud-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: max(10px, env(safe-area-inset-top)) 14px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .hud-top-row {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .glass-pill {
+      background: rgba(16, 20, 48, 0.76);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 224, 170, 0.28);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      border-radius: 9999px;
+      padding: 6px 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: clamp(14px, 3.6vw, 18px);
+      color: #ffefc2;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .score-pill {
+      padding: 6px 14px;
+      gap: 8px;
+    }
+
+    .star-slots {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .slot-star {
+      width: 15px;
+      height: 15px;
+      color: rgba(255, 255, 255, 0.24);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.3s ease, filter 0.3s ease;
+    }
+
+    .slot-star.filled {
+      color: #ffd56b;
+      transform: scale(1.18);
+      filter: drop-shadow(0 0 6px rgba(255, 213, 107, 0.9));
+    }
+
+    .score-text {
+      font-weight: 800;
+      font-size: 14px;
+      color: #ffe299;
+      letter-spacing: 0.5px;
+      min-width: 38px;
+      text-align: center;
+    }
+
+    .hud-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      background: rgba(16, 20, 48, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 224, 170, 0.3);
+      color: #ffefc2;
+      border-radius: 9999px;
+      height: 34px;
+      padding: 0 11px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: rgba(255, 213, 107, 0.7);
+      background: rgba(28, 34, 76, 0.9);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .legend-pill {
+      padding: 4px 12px;
+      font-size: clamp(11px, 2.8vw, 12px);
+      color: rgba(235, 240, 255, 0.92);
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .legend-gold {
+      color: #ffd56b;
+      font-weight: 700;
+    }
+
+    .legend-decoys {
+      color: #a8dadc;
+      font-weight: 600;
+    }
+
+    .dot-cyan { color: #48cae4; }
+    .dot-violet { color: #c77dff; }
+    .dot-emerald { color: #52b788; }
+
+    /* ==========================================================================
+       4. INTERACTIVE 30-STAR HEART FIELD
+       ========================================================================== */
+    #starField {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .star-btn {
+      position: absolute;
+      width: 46px;
+      height: 46px;
+      transform: translate(-50%, -50%);
+      border: none;
+      background: transparent;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      pointer-events: auto;
+      touch-action: manipulation;
+      outline: none;
+      z-index: 12;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .star-btn:active {
+      transform: translate(-50%, -50%) scale(0.88);
+    }
+
+    /* Ambient Halo */
+    .star-halo {
+      position: absolute;
+      inset: 2px;
+      border-radius: 9999px;
+      opacity: 0;
+      transform: scale(0.5);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    /* Rotating Light Rays for Lit Stars */
+    .star-rays {
+      position: absolute;
+      width: 68px;
+      height: 68px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    /* 4-Point Crisp Glowing Star SVG */
+    .star-shape {
+      width: 20px;
+      height: 20px;
+      fill: #dce7ff;
+      filter: drop-shadow(0 0 5px rgba(180, 210, 255, 0.75));
+      pointer-events: none;
+      transition: width 0.2s ease, height 0.2s ease, fill 0.2s ease, filter 0.2s ease;
+      animation: dimTwinkle var(--twinkle-dur, 2.6s) ease-in-out infinite alternate;
+      animation-delay: var(--twinkle-delay, 0s);
+    }
+
+    @keyframes dimTwinkle {
+      0% { opacity: 0.45; transform: scale(0.88) rotate(-5deg); }
+      100% { opacity: 0.92; transform: scale(1.08) rotate(5deg); }
+    }
+
+    /* --- STATE 1: TRUE BRIGHTEST GOLDEN STAR --- */
+    .star-btn.is-gold {
+      z-index: 18;
+    }
+
+    .star-btn.is-gold .star-shape {
+      width: 38px;
+      height: 38px;
+      fill: #ffd56b;
+      opacity: 1 !important;
+      filter:
+        drop-shadow(0 0 8px #fff5b8)
+        drop-shadow(0 0 18px #ffd56b)
+        drop-shadow(0 0 32px #ff9e00);
+      animation: goldPulse 0.52s ease-in-out infinite alternate;
+    }
+
+    .star-btn.is-gold .star-halo {
+      opacity: 1;
+      transform: scale(1.38);
+      background: radial-gradient(circle, rgba(255, 213, 107, 0.72) 0%, rgba(255, 175, 55, 0.34) 48%, transparent 74%);
+      animation: haloBreath 0.7s ease-in-out infinite alternate;
+    }
+
+    .star-btn.is-gold .star-rays {
+      opacity: 0.95;
+      animation: spinClockwise 5s linear infinite;
+    }
+
+    .star-btn.is-gold .star-rays line {
+      stroke: rgba(255, 236, 155, 0.9);
+    }
+
+    /* --- STATE 2: JEWEL-TONED DECOY STARS --- */
+    .star-btn.is-cyan,
+    .star-btn.is-violet,
+    .star-btn.is-emerald {
+      z-index: 16;
+    }
+
+    .star-btn.is-cyan .star-shape,
+    .star-btn.is-violet .star-shape,
+    .star-btn.is-emerald .star-shape {
+      width: 33px;
+      height: 33px;
+      opacity: 1 !important;
+      animation: decoyPulse 0.6s ease-in-out infinite alternate;
+    }
+
+    .star-btn.is-cyan .star-rays,
+    .star-btn.is-violet .star-rays,
+    .star-btn.is-emerald .star-rays {
+      opacity: 0.85;
+      animation: spinCounter 6s linear infinite;
+    }
+
+    /* Cosmic Cyan (#48cae4) */
+    .star-btn.is-cyan .star-shape {
+      fill: #48cae4;
+      filter: drop-shadow(0 0 8px #caf0f8) drop-shadow(0 0 18px #48cae4) drop-shadow(0 0 30px #0096c7);
+    }
+    .star-btn.is-cyan .star-halo {
+      opacity: 0.95;
+      transform: scale(1.26);
+      background: radial-gradient(circle, rgba(72, 202, 228, 0.62) 0%, rgba(0, 150, 199, 0.28) 50%, transparent 74%);
+    }
+    .star-btn.is-cyan .star-rays line {
+      stroke: rgba(72, 202, 228, 0.85);
+    }
+
+    /* Electric Violet (#c77dff) */
+    .star-btn.is-violet .star-shape {
+      fill: #c77dff;
+      filter: drop-shadow(0 0 8px #f3d5ff) drop-shadow(0 0 18px #c77dff) drop-shadow(0 0 30px #7b2cbf);
+    }
+    .star-btn.is-violet .star-halo {
+      opacity: 0.95;
+      transform: scale(1.26);
+      background: radial-gradient(circle, rgba(199, 125, 255, 0.62) 0%, rgba(123, 44, 191, 0.28) 50%, transparent 74%);
+    }
+    .star-btn.is-violet .star-rays line {
+      stroke: rgba(199, 125, 255, 0.85);
+    }
+
+    /* Emerald Mint (#52b788) */
+    .star-btn.is-emerald .star-shape {
+      fill: #52b788;
+      filter: drop-shadow(0 0 8px #d8f3dc) drop-shadow(0 0 18px #52b788) drop-shadow(0 0 30px #2d6a4f);
+    }
+    .star-btn.is-emerald .star-halo {
+      opacity: 0.95;
+      transform: scale(1.26);
+      background: radial-gradient(circle, rgba(82, 183, 136, 0.62) 0%, rgba(45, 106, 79, 0.28) 50%, transparent 74%);
+    }
+    .star-btn.is-emerald .star-rays line {
+      stroke: rgba(82, 183, 136, 0.85);
+    }
+
+    /* --- STATE 3: ALREADY CAUGHT STAR --- */
+    .star-btn.is-caught .star-shape {
+      width: 26px;
+      height: 26px;
+      fill: #ffd56b;
+      opacity: 1 !important;
+      filter: drop-shadow(0 0 8px #ffd56b) drop-shadow(0 0 16px #ff7eb3);
+      animation: caughtSymphony 1.8s ease-in-out infinite alternate;
+    }
+
+    .star-btn.is-caught .star-halo {
+      opacity: 0.55;
+      transform: scale(1);
+      background: radial-gradient(circle, rgba(255, 213, 107, 0.4) 0%, transparent 72%);
+    }
+
+    /* --- STATE 4: 5/5 FINALE ALL-HEART SYMPHONY --- */
+    body.victory-mode .star-btn .star-shape {
+      width: 26px;
+      height: 26px;
+      fill: #ffe082;
+      opacity: 1 !important;
+      filter: drop-shadow(0 0 9px #ffd56b) drop-shadow(0 0 18px #ff7eb3);
+      animation: caughtSymphony 1.3s ease-in-out infinite alternate;
+    }
+
+    body.victory-mode .star-btn .star-halo {
+      opacity: 0.6;
+      transform: scale(1.05);
+      background: radial-gradient(circle, rgba(255, 213, 107, 0.45) 0%, rgba(255, 126, 179, 0.22) 55%, transparent 75%);
+    }
+
+    @keyframes goldPulse {
+      0% { transform: scale(1) rotate(-6deg); }
+      100% { transform: scale(1.22) rotate(6deg); }
+    }
+
+    @keyframes decoyPulse {
+      0% { transform: scale(0.96) rotate(5deg); }
+      100% { transform: scale(1.14) rotate(-5deg); }
+    }
+
+    @keyframes haloBreath {
+      0% { transform: scale(1.18); opacity: 0.78; }
+      100% { transform: scale(1.58); opacity: 1; }
+    }
+
+    @keyframes caughtSymphony {
+      0% { transform: scale(0.95); }
+      100% { transform: scale(1.12); }
+    }
+
+    @keyframes spinClockwise {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinCounter {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    /* Miss Wobble Animation */
+    .star-btn.miss-wobble {
+      animation: starWobble 0.38s ease;
+    }
+
+    @keyframes starWobble {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      25% { transform: translate(-58%, -50%) scale(0.9); }
+      55% { transform: translate(-42%, -50%) scale(0.94); }
+      80% { transform: translate(-53%, -50%) scale(0.97); }
+    }
+
+    /* ==========================================================================
+       5. NON-BLOCKING FLOATING LOVE NOTES & MISS TOASTS (pointer-events: none)
+       ========================================================================== */
+    #toastLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    .love-note-card {
+      position: fixed;
+      left: 50%;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      width: min(92vw, 440px);
+      background: rgba(18, 20, 52, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(255, 213, 107, 0.6);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6), 0 0 25px rgba(255, 213, 107, 0.25);
+      border-radius: 22px;
+      padding: 14px 20px;
+      text-align: center;
+      pointer-events: none;
+      animation: notePopIn 2.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .love-note-badge {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: #ffd56b;
+      margin-bottom: 4px;
+    }
+
+    .love-note-text {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(18px, 4.6vw, 23px);
+      font-weight: 700;
+      line-height: 1.3;
+      color: #fff8e7;
+      text-shadow: 0 2px 10px rgba(255, 130, 185, 0.45);
+    }
+
+    @keyframes notePopIn {
+      0% { opacity: 0; transform: translate(-50%, 24px) scale(0.92); }
+      12% { opacity: 1; transform: translate(-50%, 0px) scale(1.02); }
+      84% { opacity: 1; transform: translate(-50%, -4px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -18px) scale(0.96); }
+    }
+
+    .miss-toast-pill {
+      position: fixed;
+      transform: translate(-50%, -50%);
+      background: rgba(24, 18, 54, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 158, 198, 0.55);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      border-radius: 9999px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffd6e7;
+      white-space: nowrap;
+      pointer-events: none;
+      animation: missFloatUp 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes missFloatUp {
+      0% { opacity: 0; transform: translate(-50%, -10%) scale(0.86); }
+      18% { opacity: 1; transform: translate(-50%, -55%) scale(1); }
+      80% { opacity: 0.95; transform: translate(-50%, -85%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -115%) scale(0.94); }
+    }
+
+    /* ==========================================================================
+       6. INTRO & VICTORY MODALS (Interactive buttons explicitly auto)
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(6, 8, 24, 0.68);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      transition: opacity 0.3s ease;
+    }
+
+    .modal-overlay.hidden {
+      display: none !important;
+      pointer-events: none !important;
+    }
+
+    .modal-card {
+      background: rgba(18, 21, 54, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 213, 107, 0.38);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      border-radius: 28px;
+      max-width: 440px;
+      width: 100%;
+      padding: 26px 22px;
+      text-align: center;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #ff9ec6;
+      margin-bottom: 6px;
+    }
+
+    .modal-heading {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(26px, 6vw, 34px);
+      font-weight: 700;
+      line-height: 1.18;
+      color: #fff3d1;
+      margin-bottom: 12px;
+    }
+
+    .modal-body {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: rgba(230, 236, 255, 0.92);
+      margin-bottom: 16px;
+    }
+
+    .legend-box {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+      font-size: 12px;
+    }
+
+    .badge-gold {
+      padding: 5px 11px;
+      border-radius: 9999px;
+      background: rgba(255, 213, 107, 0.18);
+      border: 1px solid rgba(255, 213, 107, 0.55);
+      color: #ffd56b;
+      font-weight: 700;
+    }
+
+    .badge-decoy {
+      padding: 5px 11px;
+      border-radius: 9999px;
+      background: rgba(72, 202, 228, 0.14);
+      border: 1px solid rgba(72, 202, 228, 0.4);
+      color: #bde0fe;
+      font-weight: 600;
+    }
+
+    .primary-cta {
+      pointer-events: auto;
+      cursor: pointer;
+      touch-action: manipulation;
+      width: 100%;
+      border: none;
+      border-radius: 9999px;
+      padding: 15px 24px;
+      font-size: 17px;
+      font-weight: 800;
+      color: #190d2c;
+      background: linear-gradient(135deg, #ffd56b 0%, #ff9a76 50%, #ff7eb3 100%);
+      box-shadow: 0 8px 28px rgba(255, 160, 130, 0.5);
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+    }
+
+    .primary-cta:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 34px rgba(255, 160, 130, 0.7);
+    }
+
+    .primary-cta:active {
+      transform: scale(0.96);
+    }
+
+    .recap-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      text-align: left;
+      margin: 14px 0 20px;
+    }
+
+    .recap-item {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 213, 107, 0.26);
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .recap-num {
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffd56b;
+      white-space: nowrap;
+      margin-top: 3px;
+    }
+
+    .recap-quote {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff8e7;
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <!-- Layer 1: Midnight Sky Canvas (pointer-events: none) -->
+  <canvas id="skyCanvas"></canvas>
+
+  <!-- Layer 2: Heart Constellation SVG Filaments (pointer-events: none) -->
+  <svg id="heartSvg" aria-hidden="true">
+    <polygon id="heartPerimeterPoly" class="constellation-perimeter" points=""></polygon>
+    <g id="heartWebGroup" class="constellation-web"></g>
+    <polyline id="heartProgressLine" class="constellation-progress" points=""></polyline>
+  </svg>
+
+  <!-- Layer 3: Top HUD -->
+  <header class="hud-header">
+    <div class="hud-top-row">
+      <div class="glass-pill">
+        <span class="hud-title">✨ Stars for Jass ✨</span>
+      </div>
+
+      <div class="glass-pill score-pill" aria-label="Caught stars score">
+        <div class="star-slots" id="starSlots"></div>
+        <span class="score-text" id="scoreCounter">0 / 5</span>
+      </div>
+
+      <div class="hud-actions">
+        <button id="soundBtn" type="button" class="icon-btn" aria-label="Toggle sound">🔊</button>
+        <button id="resetHudBtn" type="button" class="icon-btn" aria-label="Restart game">↺ Reset</button>
+      </div>
+    </div>
+
+    <div class="glass-pill legend-pill">
+      <span class="legend-gold">🌟 Gold = Real Note</span>
+      <span>vs</span>
+      <span class="legend-decoys">
+        💎 <span class="dot-cyan">Cyan</span> / <span class="dot-violet">Violet</span> / <span class="dot-emerald">Mint</span> = Decoys
+      </span>
+    </div>
+  </header>
+
+  <!-- Layer 4: 30 Interactive Heart Stars -->
+  <main id="starField" aria-label="30-star heart constellation"></main>
+
+  <!-- Layer 5: Floating Love Notes & Miss Toasts (pointer-events: none) -->
+  <div id="toastLayer"></div>
+
+  <!-- Layer 6: Intro Modal -->
+  <div id="introModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-kicker">A Midnight Surprise For Jass</div>
+      <h1 class="modal-heading">Catch the Brightest Stars in My Heart ✨</h1>
+      <p class="modal-body">
+        30 stars sparkle inside a glowing heart constellation. Catch the <strong>5 brightest Golden stars</strong> to unlock all 5 secret love notes—dodge the jewel-colored decoy stars!
+      </p>
+      <div class="legend-box">
+        <span class="badge-gold">🌟 Bright Gold = Love Note</span>
+        <span class="badge-decoy">💎 Cyan / Violet / Mint = Decoys</span>
+      </div>
+      <button id="startBtn" type="button" class="primary-cta">Tap to Begin ✨</button>
+    </div>
+  </div>
+
+  <!-- Layer 7: 5/5 Victory Finale Modal -->
+  <div id="victoryModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">5 / 5 Stars Collected 💖</div>
+      <h2 class="modal-heading">You Lit Up My Whole Heart, Jass</h2>
+      <p class="modal-body" style="margin-bottom: 6px;">
+        Every golden star unlocked a piece of my love for you:
+      </p>
+      <div id="recapList" class="recap-list"></div>
+      <button id="playAgainBtn" type="button" class="primary-cta">Play Again ✨</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ========================================================================
+         1. CONSTANTS & EXACT ROMANTIC MESSAGES
+         ======================================================================== */
+      var TOTAL_TO_WIN = 5;
+      var PERIMETER_COUNT = 20;
+      var INTERIOR_COUNT = 10;
+      var TOTAL_STARS = PERIMETER_COUNT + INTERIOR_COUNT; // 30
+
+      var LOVE_NOTES = [
+        "I love you so much",
+        "curly baalo mein mast shast like awesome chawesome mausam",
+        "you look yummy, can I eat you?",
+        "3000 to infinity karda main Pyaar",
+        "Dil khush Tere naal, Zindagi maalamaal"
+      ];
+
+      var MISS_MESSAGE = "Not a note, but I still love you";
+
+      var DECOY_CONFIGS = [
+        { className: "is-cyan", color: "#48cae4" },
+        { className: "is-violet", color: "#c77dff" },
+        { className: "is-emerald", color: "#52b788" }
+      ];
+
+      // 10 well-spaced interior heart coordinates in parametric heart units
+      var INTERIOR_HEART_UNITS = [
+        { hx: 0.0, hy: -2.5 },
+        { hx: -5.5, hy: -4.5 },
+        { hx: 5.5, hy: -4.5 },
+        { hx: -8.5, hy: 0.0 },
+        { hx: 0.0, hy: 1.5 },
+        { hx: 8.5, hy: 0.0 },
+        { hx: -5.2, hy: 5.5 },
+        { hx: 5.2, hy: 5.5 },
+        { hx: 0.0, hy: 6.8 },
+        { hx: 0.0, hy: 10.5 }
+      ];
+
+      // Delicate interior constellation web pairs (indices 20..29)
+      var INTERIOR_WEB_EDGES = [
+        [20, 21], [20, 22], [20, 24],
+        [21, 23], [22, 25], [23, 24], [24, 25],
+        [23, 26], [24, 26], [24, 27], [25, 27],
+        [26, 28], [27, 28], [28, 29], [26, 29], [27, 29]
+      ];
+
+      /* ========================================================================
+         2. DOM REFERENCES
+         ======================================================================== */
+      var skyCanvas = document.getElementById("skyCanvas");
+      var ctx = skyCanvas.getContext("2d");
+      var heartPerimeterPoly = document.getElementById("heartPerimeterPoly");
+      var heartWebGroup = document.getElementById("heartWebGroup");
+      var heartProgressLine = document.getElementById("heartProgressLine");
+      var starField = document.getElementById("starField");
+      var starSlots = document.getElementById("starSlots");
+      var scoreCounter = document.getElementById("scoreCounter");
+      var toastLayer = document.getElementById("toastLayer");
+
+      var introModal = document.getElementById("introModal");
+      var victoryModal = document.getElementById("victoryModal");
+      var recapList = document.getElementById("recapList");
+      var startBtn = document.getElementById("startBtn");
+      var playAgainBtn = document.getElementById("playAgainBtn");
+      var resetHudBtn = document.getElementById("resetHudBtn");
+      var soundBtn = document.getElementById("soundBtn");
+
+      /* ========================================================================
+         3. GAME & ANIMATION STATE
+         ======================================================================== */
+      var viewportW = window.innerWidth;
+      var viewportH = window.innerHeight;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      var score = 0;
+      var isPlaying = false;
+      var isVictory = false;
+      var isMuted = false;
+
+      var roundToken = 0; // Increments every wave/reset to prevent stale timers
+      var waveTimer = null;
+      var hideTimer = null;
+      var victoryModalTimer = null;
+
+      var stars = []; // { id, el, x, y, caught, decoyColor }
+      var goldStarIndex = -1;
+      var lastGoldStarIndex = -1;
+      var activeDecoys = []; // [{ index, color }]
+      var caughtPoints = [];
+
+      // Canvas entities
+      var bgStars = [];
+      var shootingStars = [];
+      var particles = [];
+      var floatingHearts = [];
+
+      /* ========================================================================
+         4. SAFE BULLETPROOF TAP/CLICK BINDER (Mobile Safari + Desktop)
+         ======================================================================== */
+      function bindInstantTap(element, handler) {
+        if (!element) return;
+        var lastTriggerTime = 0;
+
+        function wrapped(e) {
+          var now = Date.now();
+          if (now - lastTriggerTime < 280) {
+            return; // Guard against double-firing (pointerdown + click)
+          }
+          lastTriggerTime = now;
+          if (e && e.cancelable) {
+            e.preventDefault();
+          }
+          if (e) {
+            e.stopPropagation();
+          }
+          handler(e);
+        }
+
+        element.addEventListener("pointerdown", wrapped, { passive: false });
+        element.addEventListener("click", wrapped, { passive: false });
+      }
+
+      /* ========================================================================
+         5. SAFE WEB AUDIO SYNTHESIZER (Wrapped in try/catch)
+         ======================================================================== */
+      var audioCtx = null;
+
+      function unlockAudio() {
+        if (isMuted) return;
+        try {
+          var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) {
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+        } catch (err) {
+          // Audio blocked or unsupported; continue silently
+        }
+      }
+
+      function playTone(freq, startDelay, duration, type, peakGain) {
+        if (isMuted) return;
+        try {
+          unlockAudio();
+          if (!audioCtx) return;
+          var now = audioCtx.currentTime + (startDelay || 0);
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = type || "sine";
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(peakGain || 0.08, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (err) {
+          // Safe fallback
+        }
+      }
+
+      function playWaveSparkle() {
+        playTone(987.77, 0, 0.22, "sine", 0.032);
+        playTone(1318.51, 0.04, 0.26, "sine", 0.028);
+      }
+
+      function playGoldCatchSound(noteStep) {
+        var chords = [
+          [523.25, 659.25, 783.99, 1046.50],
+          [587.33, 739.99, 880.00, 1174.66],
+          [659.25, 830.61, 987.77, 1318.51],
+          [698.46, 880.00, 1046.50, 1396.91],
+          [783.99, 987.77, 1174.66, 1567.98]
+        ];
+        var notes = chords[noteStep % chords.length];
+        for (var i = 0; i < notes.length; i++) {
+          playTone(notes[i], i * 0.065, 0.55, "triangle", 0.085);
+        }
+      }
+
+      function playMissSound() {
+        playTone(349.23, 0, 0.16, "sine", 0.055);
+        playTone(293.66, 0.08, 0.22, "sine", 0.045);
+      }
+
+      function playVictorySymphony() {
+        var fanfare = [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98];
+        for (var i = 0; i < fanfare.length; i++) {
+          playTone(fanfare[i], i * 0.085, 0.85, "triangle", 0.09);
+        }
+      }
+
+      /* ========================================================================
+         6. BACKGROUND CANVAS: NEBULA, 120 MICRO-STARS, SHOOTING STARS & PARTICLES
+         ======================================================================== */
+      function initBackgroundStars() {
+        bgStars = [];
+        for (var i = 0; i < 120; i++) {
+          bgStars.push({
+            x: Math.random() * viewportW,
+            y: Math.random() * viewportH,
+            r: Math.random() * 1.6 + 0.4,
+            alpha: Math.random() * 0.65 + 0.25,
+            speed: Math.random() * 0.003 + 0.001,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function spawnShootingStar(force) {
+        if (!force && shootingStars.length >= 2) return;
+        shootingStars.push({
+          x: Math.random() * viewportW * 0.85,
+          y: Math.random() * viewportH * 0.35,
+          len: Math.random() * 90 + 60,
+          speed: Math.random() * 8 + 9,
+          angle: Math.PI / 4 + (Math.random() - 0.5) * 0.2,
+          life: 1.0
+        });
+      }
+
+      function spawnBurst(x, y, colors, count, includeHearts) {
+        for (var i = 0; i < count; i++) {
+          var angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+          var speed = Math.random() * 4.2 + 1.4;
+          particles.push({
+            x: x,
+            y: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: Math.random() * 3.2 + 1.5,
+            color: colors[i % colors.length],
+            alpha: 1,
+            decay: Math.random() * 0.018 + 0.013
+          });
+        }
+
+        if (includeHearts) {
+          for (var h = 0; h < 10; h++) {
+            floatingHearts.push({
+              x: x + (Math.random() - 0.5) * 32,
+              y: y + (Math.random() - 0.5) * 20,
+              vx: (Math.random() - 0.5) * 1.8,
+              vy: -(Math.random() * 2.1 + 1.1),
+              size: Math.random() * 9 + 10,
+              alpha: 1,
+              decay: 0.011 + Math.random() * 0.007,
+              color: h % 2 === 0 ? "#ff7eb3" : "#ffd56b"
+            });
+          }
+        }
+      }
+
+      function drawHeartParticle(x, y, size, color, alpha) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(size / 20, size / 20);
+        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, 6);
+        ctx.bezierCurveTo(-12, -6, -20, 4, 0, 18);
+        ctx.bezierCurveTo(20, 4, 12, -6, 0, 6);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function renderSkyLoop(time) {
+        ctx.clearRect(0, 0, viewportW, viewportH);
+
+        // Soft drifting nebula glow
+        var driftX = Math.sin(time * 0.00025) * 24;
+        var driftY = Math.cos(time * 0.0002) * 18;
+        var neb1 = ctx.createRadialGradient(
+          viewportW * 0.3 + driftX, viewportH * 0.32 + driftY, 10,
+          viewportW * 0.3 + driftX, viewportH * 0.32 + driftY, Math.max(viewportW, viewportH) * 0.5
+        );
+        neb1.addColorStop(0, "rgba(255, 118, 178, 0.11)");
+        neb1.addColorStop(1, "rgba(255, 118, 178, 0)");
+        ctx.fillStyle = neb1;
+        ctx.fillRect(0, 0, viewportW, viewportH);
+
+        var neb2 = ctx.createRadialGradient(
+          viewportW * 0.72 - driftX, viewportH * 0.65 - driftY, 10,
+          viewportW * 0.72 - driftX, viewportH * 0.65 - driftY, Math.max(viewportW, viewportH) * 0.52
+        );
+        neb2.addColorStop(0, "rgba(110, 95, 255, 0.13)");
+        neb2.addColorStop(1, "rgba(110, 95, 255, 0)");
+        ctx.fillStyle = neb2;
+        ctx.fillRect(0, 0, viewportW, viewportH);
+
+        // 120 twinkling background micro-stars
+        for (var i = 0; i < bgStars.length; i++) {
+          var s = bgStars[i];
+          var twinkle = 0.45 + 0.55 * Math.sin(time * s.speed + s.phase);
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(225, 236, 255," + (s.alpha * twinkle).toFixed(3) + ")";
+          ctx.fill();
+        }
+
+        // Occasional shooting stars (cascading during victory!)
+        var shootProb = isVictory ? 0.055 : 0.007;
+        if (Math.random() < shootProb) {
+          spawnShootingStar(isVictory);
+        }
+
+        for (var j = shootingStars.length - 1; j >= 0; j--) {
+          var ss = shootingStars[j];
+          ss.x += Math.cos(ss.angle) * ss.speed;
+          ss.y += Math.sin(ss.angle) * ss.speed;
+          ss.life -= 0.022;
+          if (ss.life <= 0) {
+            shootingStars.splice(j, 1);
+            continue;
+          }
+          var tailX = ss.x - Math.cos(ss.angle) * ss.len;
+          var tailY = ss.y - Math.sin(ss.angle) * ss.len;
+          var grad = ctx.createLinearGradient(ss.x, ss.y, tailX, tailY);
+          grad.addColorStop(0, "rgba(255, 244, 198," + ss.life.toFixed(3) + ")");
+          grad.addColorStop(1, "rgba(255, 244, 198, 0)");
+          ctx.beginPath();
+          ctx.moveTo(ss.x, ss.y);
+          ctx.lineTo(tailX, tailY);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // Stardust particles
+        for (var pIdx = particles.length - 1; pIdx >= 0; pIdx--) {
+          var p = particles[pIdx];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.045;
+          p.alpha -= p.decay;
+          if (p.alpha <= 0) {
+            particles.splice(pIdx, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Floating hearts
+        for (var hIdx = floatingHearts.length - 1; hIdx >= 0; hIdx--) {
+          var fh = floatingHearts[hIdx];
+          fh.x += fh.vx;
+          fh.y += fh.vy;
+          fh.alpha -= fh.decay;
+          if (fh.alpha <= 0) {
+            floatingHearts.splice(hIdx, 1);
+            continue;
+          }
+          drawHeartParticle(fh.x, fh.y, fh.size, fh.color, fh.alpha);
+        }
+
+        requestAnimationFrame(renderSkyLoop);
+      }
+
+      /* ========================================================================
+         7. 30-STAR HEART CONSTELLATION LAYOUT & SVG FILAMENTS
+         ======================================================================== */
+      function computeHeartCoordinates() {
+        var raw = [];
+
+        // 20 Perimeter Stars along parametric heart curve (t in [0, 2*PI) without duplicates)
+        for (var i = 0; i < PERIMETER_COUNT; i++) {
+          var t = (Math.PI * 2 * i) / PERIMETER_COUNT;
+          var hx = 16 * Math.pow(Math.sin(t), 3);
+          var hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+          raw.push({ hx: hx, hy: hy });
+        }
+
+        // 10 Interior Stars at well-spaced non-overlapping heart coordinates
+        for (var j = 0; j < INTERIOR_HEART_UNITS.length; j++) {
+          raw.push({
+            hx: INTERIOR_HEART_UNITS[j].hx,
+            hy: INTERIOR_HEART_UNITS[j].hy
+          });
+        }
+
+        // Responsive bounding box below top HUD
+        var topOffset = 105;
+        var bottomMargin = 28;
+        var sideMargin = 24;
+
+        var availW = Math.max(220, viewportW - sideMargin * 2);
+        var availH = Math.max(230, viewportH - topOffset - bottomMargin);
+
+        // Parametric heart spans hx in [-16, 16] (width 32) and hy in [-11.9, 17] (height ~29)
+        var scaleX = availW / 32;
+        var scaleY = availH / 29.5;
+        var scale = Math.min(scaleX, scaleY);
+
+        var centerX = viewportW / 2;
+        // Offset Y by -2.5 * scale because parametric heart vertical midpoint is ~ +2.5
+        var centerY = topOffset + availH / 2 - 2.5 * scale;
+
+        var coords = [];
+        for (var k = 0; k < raw.length; k++) {
+          coords.push({
+            x: centerX + raw[k].hx * scale,
+            y: centerY + raw[k].hy * scale
+          });
+        }
+        return coords;
+      }
+
+      function updateHeartSvgLines() {
+        if (stars.length !== TOTAL_STARS) return;
+
+        // 1. Perimeter polygon connecting stars 0..19
+        var perimPts = [];
+        for (var i = 0; i < PERIMETER_COUNT; i++) {
+          perimPts.push(stars[i].x.toFixed(1) + "," + stars[i].y.toFixed(1));
+        }
+        heartPerimeterPoly.setAttribute("points", perimPts.join(" "));
+
+        // 2. Interior web lines
+        var webHtml = "";
+        for (var e = 0; e < INTERIOR_WEB_EDGES.length; e++) {
+          var a = stars[INTERIOR_WEB_EDGES[e][0]];
+          var b = stars[INTERIOR_WEB_EDGES[e][1]];
+          if (a && b) {
+            webHtml += '<line x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) +
+                       '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) + '" />';
+          }
+        }
+        heartWebGroup.innerHTML = webHtml;
+
+        // 3. Golden filament connecting caught stars
+        var progPts = [];
+        for (var c = 0; c < caughtPoints.length; c++) {
+          progPts.push(caughtPoints[c].x.toFixed(1) + "," + caughtPoints[c].y.toFixed(1));
+        }
+        heartProgressLine.setAttribute("points", progPts.join(" "));
+      }
+
+      function buildStarElements() {
+        starField.innerHTML = "";
+        stars = [];
+        var coords = computeHeartCoordinates();
+
+        for (var i = 0; i < TOTAL_STARS; i++) {
+          (function (idx) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "star-btn";
+            btn.style.left = coords[idx].x + "px";
+            btn.style.top = coords[idx].y + "px";
+            btn.style.setProperty("--twinkle-dur", (2.1 + (idx % 5) * 0.32).toFixed(2) + "s");
+            btn.style.setProperty("--twinkle-delay", ((idx % 7) * 0.21).toFixed(2) + "s");
+            btn.setAttribute("aria-label", "Star " + (idx + 1));
+
+            // Crisp 4-point star + rotating rays + glowing halo
+            btn.innerHTML =
+              '<span class="star-halo"></span>' +
+              '<svg class="star-rays" viewBox="0 0 100 100" fill="none">' +
+                '<line x1="50" y1="6" x2="50" y2="94" stroke-width="2.2" stroke-linecap="round" />' +
+                '<line x1="6" y1="50" x2="94" y2="50" stroke-width="2.2" stroke-linecap="round" />' +
+                '<line x1="20" y1="20" x2="80" y2="80" stroke-width="1.6" stroke-linecap="round" />' +
+                '<line x1="80" y1="20" x2="20" y2="80" stroke-width="1.6" stroke-linecap="round" />' +
+              '</svg>' +
+              '<svg class="star-shape" viewBox="0 0 24 24">' +
+                '<path d="M12 1.2 L14.7 9.3 L22.8 12 L14.7 14.7 L12 22.8 L9.3 14.7 L1.2 12 L9.3 9.3 Z" />' +
+              '</svg>';
+
+            bindInstantTap(btn, function () {
+              onStarTapped(idx);
+            });
+
+            starField.appendChild(btn);
+            stars.push({
+              id: idx,
+              el: btn,
+              x: coords[idx].x,
+              y: coords[idx].y,
+              caught: false,
+              decoyColor: null
+            });
+          })(i);
+        }
+
+        updateHeartSvgLines();
+      }
+
+      function repositionStarsOnResize() {
+        viewportW = window.innerWidth;
+        viewportH = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        skyCanvas.width = Math.floor(viewportW * dpr);
+        skyCanvas.height = Math.floor(viewportH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (stars.length !== TOTAL_STARS) return;
+        var coords = computeHeartCoordinates();
+        caughtPoints = [];
+        for (var i = 0; i < TOTAL_STARS; i++) {
+          stars[i].x = coords[i].x;
+          stars[i].y = coords[i].y;
+          stars[i].el.style.left = coords[i].x + "px";
+          stars[i].el.style.top = coords[i].y + "px";
+          if (stars[i].caught) {
+            caughtPoints.push({ x: coords[i].x, y: coords[i].y });
+          }
+        }
+        updateHeartSvgLines();
+      }
+
+      /* ========================================================================
+         8. HUD SCORE, LOVE NOTE CARDS & MISS TOASTS
+         ======================================================================== */
+      function renderScoreHud() {
+        scoreCounter.textContent = score + " / " + TOTAL_TO_WIN;
+        var html = "";
+        for (var i = 0; i < TOTAL_TO_WIN; i++) {
+          var filledClass = i < score ? "slot-star filled" : "slot-star";
+          html +=
+            '<svg class="' + filledClass + '" viewBox="0 0 24 24" fill="currentColor">' +
+              '<path d="M12 1.2 L14.7 9.3 L22.8 12 L14.7 14.7 L12 22.8 L9.3 14.7 L1.2 12 L9.3 9.3 Z" />' +
+            '</svg>';
+        }
+        starSlots.innerHTML = html;
+      }
+
+      function showLoveNoteCard(noteText, unlockedNumber) {
+        var existing = toastLayer.querySelectorAll(".love-note-card");
+        for (var i = 0; i < existing.length; i++) {
+          existing[i].remove();
+        }
+
+        var card = document.createElement("div");
+        card.className = "love-note-card";
+        card.innerHTML =
+          '<div class="love-note-badge">✨ Star ' + unlockedNumber + ' / ' + TOTAL_TO_WIN + ' Unlocked ✨</div>' +
+          '<div class="love-note-text">“' + noteText + '”</div>';
+
+        toastLayer.appendChild(card);
+        setTimeout(function () {
+          if (card.parentNode) card.remove();
+        }, 2550);
+      }
+
+      function showMissToast(x, y) {
+        // Clamp coordinates so the toast never clips off screen edges
+        var safeX = Math.max(115, Math.min(viewportW - 115, x));
+        var safeY = Math.max(125, Math.min(viewportH - 55, y - 30));
+
+        var pill = document.createElement("div");
+        pill.className = "miss-toast-pill";
+        pill.style.left = safeX + "px";
+        pill.style.top = safeY + "px";
+        pill.textContent = "💖 " + MISS_MESSAGE;
+
+        toastLayer.appendChild(pill);
+        setTimeout(function () {
+          if (pill.parentNode) pill.remove();
+        }, 1520);
+      }
+
+      /* ========================================================================
+         9. WHACK-A-MOLE WAVE STATE MACHINE (ROUND TOKEN PROTECTED)
+         ======================================================================== */
+      function clearWaveTimers() {
+        if (waveTimer) {
+          clearTimeout(waveTimer);
+          waveTimer = null;
+        }
+        if (hideTimer) {
+          clearTimeout(hideTimer);
+          hideTimer = null;
+        }
+      }
+
+      function clearLitStars() {
+        if (goldStarIndex >= 0 && stars[goldStarIndex]) {
+          stars[goldStarIndex].el.classList.remove("is-gold");
+        }
+        goldStarIndex = -1;
+
+        for (var i = 0; i < activeDecoys.length; i++) {
+          var d = activeDecoys[i];
+          if (stars[d.index]) {
+            stars[d.index].el.classList.remove("is-cyan", "is-violet", "is-emerald");
+            stars[d.index].decoyColor = null;
+          }
+        }
+        activeDecoys = [];
+      }
+
+      function scheduleWave(delayMs) {
+        clearWaveTimers();
+        if (!isPlaying || isVictory) return;
+        roundToken += 1;
+        var token = roundToken;
+        waveTimer = setTimeout(function () {
+          if (token !== roundToken || !isPlaying || isVictory) return;
+          launchWave(token);
+        }, delayMs);
+      }
+
+      function launchWave(token) {
+        if (token !== roundToken || !isPlaying || isVictory) return;
+        clearLitStars();
+
+        // 1. Choose 1 uncaught star as the True Brightest Golden Star
+        var candidates = [];
+        for (var i = 0; i < stars.length; i++) {
+          if (!stars[i].caught && i !== lastGoldStarIndex) {
+            candidates.push(stars[i]);
+          }
+        }
+        if (candidates.length === 0) {
+          for (var j = 0; j < stars.length; j++) {
+            if (!stars[j].caught) candidates.push(stars[j]);
+          }
+        }
+        if (candidates.length === 0) return;
+
+        var chosenGold = candidates[Math.floor(Math.random() * candidates.length)];
+        goldStarIndex = chosenGold.id;
+        lastGoldStarIndex = chosenGold.id;
+        chosenGold.el.classList.add("is-gold");
+
+        // 2. Choose 2 to 3 uncaught stars as Jewel-Toned Decoys
+        var decoyPool = [];
+        for (var k = 0; k < stars.length; k++) {
+          if (!stars[k].caught && k !== goldStarIndex) {
+            decoyPool.push(stars[k]);
+          }
+        }
+        // Fisher-Yates shuffle
+        for (var m = decoyPool.length - 1; m > 0; m--) {
+          var r = Math.floor(Math.random() * (m + 1));
+          var tmp = decoyPool[m];
+          decoyPool[m] = decoyPool[r];
+          decoyPool[r] = tmp;
+        }
+
+        var decoyCount = Math.min(decoyPool.length, score >= 2 ? 3 : 2 + Math.floor(Math.random() * 2));
+        var colorOffset = Math.floor(Math.random() * DECOY_CONFIGS.length);
+        for (var d = 0; d < decoyCount; d++) {
+          var decoyStar = decoyPool[d];
+          var cfg = DECOY_CONFIGS[(d + colorOffset) % DECOY_CONFIGS.length];
+          decoyStar.el.classList.add(cfg.className);
+          decoyStar.decoyColor = cfg.color;
+          activeDecoys.push({ index: decoyStar.id, color: cfg.color });
+        }
+
+        playWaveSparkle();
+
+        // Visible duration: 1.45s at 0/5, tightening smoothly down to 1.10s at 4/5
+        var visibleMs = Math.round(1450 - (score / 4) * 350);
+        visibleMs = Math.max(1100, Math.min(1450, visibleMs));
+
+        hideTimer = setTimeout(function () {
+          if (token !== roundToken || !isPlaying || isVictory) return;
+          clearLitStars();
+          // 0.38s pause between waves
+          scheduleWave(380);
+        }, visibleMs);
+      }
+
+      /* ========================================================================
+         10. STAR TAP / CLICK HANDLER
+         ======================================================================== */
+      function onStarTapped(idx) {
+        // Auto-start if user taps a star directly while intro modal is open
+        if (!isPlaying && !isVictory) {
+          startNewGame();
+        }
+        if (isVictory) return;
+
+        var star = stars[idx];
+        if (!star) return;
+
+        if (idx === goldStarIndex) {
+          // SUCCESS: Caught the True Brightest Golden Star!
+          roundToken += 1;
+          clearWaveTimers();
+          clearLitStars();
+
+          star.caught = true;
+          star.el.classList.add("is-caught");
+          caughtPoints.push({ x: star.x, y: star.y });
+          updateHeartSvgLines();
+
+          var noteMessage = LOVE_NOTES[score] || LOVE_NOTES[LOVE_NOTES.length - 1];
+          score += 1;
+          renderScoreHud();
+
+          playGoldCatchSound(score - 1);
+          spawnBurst(star.x, star.y, ["#ffd56b", "#fff5b8", "#ff7eb3", "#ffffff"], 28, true);
+          showLoveNoteCard(noteMessage, score);
+
+          if (score >= TOTAL_TO_WIN) {
+            triggerVictory();
+          } else {
+            // Pause 1.7s so Jass can comfortably read the love note before the next wave
+            scheduleWave(1700);
+          }
+        } else {
+          // MISS: Tapped a decoy star OR a dim/unlit star
+          playMissSound();
+          var burstColors = star.decoyColor
+            ? [star.decoyColor, "#ffffff", "#ffe5ec"]
+            : ["#dce7ff", "#a8dadc", "#ffd6e7"];
+          spawnBurst(star.x, star.y, burstColors, 12, false);
+
+          star.el.classList.remove("miss-wobble");
+          void star.el.offsetWidth; // Reflow to restart wobble cleanly
+          star.el.classList.add("miss-wobble");
+
+          showMissToast(star.x, star.y);
+        }
+      }
+
+      /* ========================================================================
+         11. START, VICTORY FINALE & RESET FLOW
+         ======================================================================== */
+      function startNewGame() {
+        unlockAudio();
+        roundToken += 1;
+        clearWaveTimers();
+        if (victoryModalTimer) {
+          clearTimeout(victoryModalTimer);
+          victoryModalTimer = null;
+        }
+
+        introModal.classList.add("hidden");
+        victoryModal.classList.add("hidden");
+        document.body.classList.remove("victory-mode");
+
+        score = 0;
+        isPlaying = true;
+        isVictory = false;
+        goldStarIndex = -1;
+        lastGoldStarIndex = -1;
+        activeDecoys = [];
+        caughtPoints = [];
+        toastLayer.innerHTML = "";
+
+        renderScoreHud();
+        buildStarElements();
+        scheduleWave(320);
+      }
+
+      function triggerVictory() {
+        isVictory = true;
+        isPlaying = false;
+        roundToken += 1;
+        clearWaveTimers();
+        clearLitStars();
+
+        document.body.classList.add("victory-mode");
+        playVictorySymphony();
+
+        // Cascade shooting stars across the sky
+        for (var s = 0; s < 4; s++) {
+          spawnShootingStar(true);
+        }
+
+        // Populate all 5 love notes in the keepsake modal
+        recapList.innerHTML = "";
+        for (var i = 0; i < LOVE_NOTES.length; i++) {
+          var row = document.createElement("div");
+          row.className = "recap-item";
+          row.innerHTML =
+            '<span class="recap-num">' + (i + 1) + ' / 5 ✨</span>' +
+            '<p class="recap-quote">“' + LOVE_NOTES[i] + '”</p>';
+          recapList.appendChild(row);
+        }
+
+        // Let Jass enjoy the illuminated 30-star heart and 5th love note before showing keepsake modal
+        victoryModalTimer = setTimeout(function () {
+          victoryModal.classList.remove("hidden");
+        }, 2200);
+      }
+
+      /* ========================================================================
+         12. EVENT WIRING & INITIAL BOOT
+         ======================================================================== */
+      bindInstantTap(startBtn, startNewGame);
+      bindInstantTap(playAgainBtn, startNewGame);
+      bindInstantTap(resetHudBtn, startNewGame);
+
+      bindInstantTap(soundBtn, function () {
+        isMuted = !isMuted;
+        soundBtn.textContent = isMuted ? "🔇" : "🔊";
+        if (!isMuted) {
+          unlockAudio();
+          playWaveSparkle();
+        }
+      });
+
+      window.addEventListener("resize", repositionStarsOnResize);
+      window.addEventListener("orientationchange", function () {
+        setTimeout(repositionStarsOnResize, 120);
+      });
+
+      // Boot sequence
+      repositionStarsOnResize();
+      initBackgroundStars();
+      renderScoreHud();
+      buildStarElements();
+      requestAnimationFrame(renderSkyLoop);
+    })();
+  </script>
+</body>
+</html>
