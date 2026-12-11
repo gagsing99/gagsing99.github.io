@@ -1,0 +1,771 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>12 Days of Sipping &amp; Sparks — Gagan &amp; Jass Cocktail Advent Calendar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-display: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: #141112;
+      color: #f8f3ef;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: var(--font-display);
+    }
+
+    /* 3D Card Flip Mechanics */
+    .advent-scene {
+      perspective: 1200px;
+      min-height: 235px;
+    }
+
+    .advent-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 235px;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .advent-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .advent-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1rem;
+      overflow: hidden;
+    }
+
+    .advent-face-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Subtle tactile shimmer on hover */
+    .advent-card:hover .advent-face-front {
+      border-color: rgba(245, 158, 11, 0.65);
+      box-shadow: 0 18px 34px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(245, 158, 11, 0.25);
+    }
+
+    /* Print-only container hidden on screen */
+    .print-sheet-wrapper {
+      display: none;
+    }
+
+    /* Print Stylesheet: Single-Sheet Two-Sided Landscape with Mirrored Back Columns */
+    @media print {
+      @page {
+        size: landscape;
+        margin: 8mm;
+      }
+
+      * {
+        box-shadow: none !important;
+        text-shadow: none !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      html, body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+
+      .screen-ui {
+        display: none !important;
+      }
+
+      .print-sheet-wrapper {
+        display: block !important;
+        width: 100% !important;
+      }
+
+      .print-page {
+        width: 100%;
+        height: 192mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        page-break-after: always;
+        break-after: page;
+        background: #ffffff;
+        color: #000000;
+      }
+
+      .print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .print-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        border-bottom: 1.5pt solid #000000;
+        padding-bottom: 3mm;
+        margin-bottom: 2.5mm;
+      }
+
+      .print-header h1,
+      .print-header h2 {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        font-size: 16pt;
+        font-weight: 700;
+        margin: 0;
+        color: #000000;
+      }
+
+      .print-header .print-sub {
+        font-size: 8.5pt;
+        font-style: italic;
+        color: #222222;
+        margin-left: 8px;
+      }
+
+      .print-header .print-tag {
+        font-size: 7.5pt;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #000000;
+      }
+
+      .print-grid {
+        width: 100%;
+        flex: 1 1 auto;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+
+      .print-grid td {
+        width: 25%;
+        height: 33.333%;
+        border: 1pt solid #000000;
+        padding: 2.5mm 3mm;
+        vertical-align: top;
+        background: #ffffff;
+        color: #000000;
+      }
+
+      .print-front-box {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        text-align: center;
+      }
+
+      .print-cell-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 0.6pt solid #000000;
+        padding-bottom: 1.2mm;
+        font-size: 8pt;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .print-front-center {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5mm 1mm;
+      }
+
+      .print-front-title {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        font-size: 12.5pt;
+        font-weight: 700;
+        line-height: 1.15;
+        margin: 1.5mm 0;
+        color: #000000;
+      }
+
+      .print-front-quote {
+        font-size: 7.8pt;
+        font-style: italic;
+        line-height: 1.25;
+        color: #222222;
+        margin: 0;
+      }
+
+      .print-back-box {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        font-size: 7.6pt;
+        line-height: 1.28;
+      }
+
+      .print-back-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        border-bottom: 0.6pt solid #000000;
+        padding-bottom: 1mm;
+        margin-bottom: 1.2mm;
+        gap: 4px;
+      }
+
+      .print-back-day {
+        font-size: 7.5pt;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+      }
+
+      .print-back-name {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        font-size: 9.8pt;
+        font-weight: 700;
+        text-align: right;
+        line-height: 1.1;
+      }
+
+      .print-back-line {
+        margin: 0 0 1.2mm 0;
+      }
+
+      .print-back-toast {
+        border-top: 0.5pt dashed #000000;
+        padding-top: 1.2mm;
+        font-style: italic;
+        font-size: 7.3pt;
+        color: #222222;
+      }
+
+      .print-footer {
+        display: flex;
+        justify-content: space-between;
+        border-top: 1pt solid #000000;
+        padding-top: 2mm;
+        margin-top: 2mm;
+        font-size: 7.5pt;
+        color: #000000;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- INTERACTIVE SCREEN EXPERIENCE -->
+  <div class="screen-ui relative min-h-screen bg-[radial-gradient(circle_at_top,_rgba(217,119,6,0.16),_transparent_55%),_linear-gradient(180deg,#161113_0%,#110e10_100%)] px-4 py-7 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-7xl">
+      <!-- Header Banner -->
+      <header class="mb-7 rounded-2xl border border-amber-200/15 bg-stone-900/80 p-5 sm:p-7 backdrop-blur-md">
+        <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div class="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-amber-300">
+              <span>♡</span>
+              <span>Gagan &amp; Jass • Romantic Cocktail Countdown</span>
+            </div>
+            <h1 class="font-display mt-2.5 text-3xl font-bold tracking-tight text-amber-50 sm:text-5xl">
+              12 Days of Sipping &amp; Sparks
+            </h1>
+            <p class="mt-2 max-w-2xl text-sm leading-relaxed text-stone-300 sm:text-base">
+              Tap or click any day card to flip behind the curtain for a quick 1–2 minute recipe crafted with your bar essentials: <span class="font-medium text-amber-200">gin, vodka, wine, tequila, whiskey, lime, lemon, orange, sparkling water &amp; soda</span>.
+            </p>
+          </div>
+
+          <!-- Action Controls -->
+          <div class="flex flex-wrap items-center gap-3">
+            <button
+              id="toggleAllBtn"
+              type="button"
+              onclick="toggleAllCards()"
+              class="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-300/30 bg-stone-800 px-4 py-3 text-sm font-semibold text-amber-100 transition hover:border-amber-300/60 hover:bg-stone-700 active:scale-[0.99]"
+            >
+              <svg class="h-4 w-4 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span id="toggleAllLabel">Flip All Recipes</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="window.print()"
+              class="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-stone-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-300 active:scale-[0.99]"
+            >
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+              </svg>
+              <span>Print Front &amp; Back Sheet</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Ingredient Filter Pill Bar -->
+        <div class="mt-6 flex flex-col gap-3 border-t border-stone-800 pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-wrap items-center gap-2" id="filterBar" role="group" aria-label="Filter cocktails by spirit">
+            <span class="mr-1 text-xs font-semibold uppercase tracking-wider text-stone-400">Spirit Filter:</span>
+            <button type="button" data-filter="All" onclick="setFilter('All')" class="filter-pill rounded-full bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-stone-950 transition">All 12 Days</button>
+            <button type="button" data-filter="Gin" onclick="setFilter('Gin')" class="filter-pill rounded-full border border-stone-700 bg-stone-800/80 px-3.5 py-1.5 text-xs font-semibold text-stone-200 transition hover:border-amber-400/50 hover:text-amber-200">Gin</button>
+            <button type="button" data-filter="Vodka" onclick="setFilter('Vodka')" class="filter-pill rounded-full border border-stone-700 bg-stone-800/80 px-3.5 py-1.5 text-xs font-semibold text-stone-200 transition hover:border-amber-400/50 hover:text-amber-200">Vodka</button>
+            <button type="button" data-filter="Wine" onclick="setFilter('Wine')" class="filter-pill rounded-full border border-stone-700 bg-stone-800/80 px-3.5 py-1.5 text-xs font-semibold text-stone-200 transition hover:border-amber-400/50 hover:text-amber-200">Wine</button>
+            <button type="button" data-filter="Tequila" onclick="setFilter('Tequila')" class="filter-pill rounded-full border border-stone-700 bg-stone-800/80 px-3.5 py-1.5 text-xs font-semibold text-stone-200 transition hover:border-amber-400/50 hover:text-amber-200">Tequila</button>
+            <button type="button" data-filter="Whiskey" onclick="setFilter('Whiskey')" class="filter-pill rounded-full border border-stone-700 bg-stone-800/80 px-3.5 py-1.5 text-xs font-semibold text-stone-200 transition hover:border-amber-400/50 hover:text-amber-200">Whiskey</button>
+          </div>
+
+          <div id="statusNote" class="text-xs text-stone-400">
+            Showing all <span class="font-semibold text-amber-200">12</span> days • Click any card to flip
+          </div>
+        </div>
+      </header>
+
+      <!-- 4x3 Desktop / Responsive Advent Grid -->
+      <main id="adventGrid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <!-- Populated via JavaScript -->
+      </main>
+
+      <!-- Duplex Printing Guide Footer -->
+      <footer class="mt-8 rounded-2xl border border-stone-800 bg-stone-900/60 p-4 sm:p-5 text-xs sm:text-sm text-stone-300">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <span class="font-semibold text-amber-300">Black &amp; White Front-and-Back Printing:</span>
+            Click <strong class="text-stone-100">Print Front &amp; Back Sheet</strong>, set orientation to <strong class="text-stone-100">Landscape</strong>, and enable <strong class="text-stone-100">Two-Sided / Duplex (Flip on Long Edge)</strong>. Page 2 mirrors column order so every recipe aligns behind its front card.
+          </div>
+          <span class="shrink-0 font-medium text-amber-200/90">Made for Gagan &amp; Jass ♡</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- PRINT-ONLY TWO-SIDED SINGLE-SHEET CALENDAR -->
+  <div class="print-sheet-wrapper" aria-hidden="true">
+    <!-- PAGE 1: FRONT 12-DAY GRID -->
+    <section class="print-page">
+      <div class="print-header">
+        <div>
+          <h1>12 Days of Sipping &amp; Sparks</h1>
+          <span class="print-sub">A romantic cocktail advent calendar for Gagan &amp; Jass</span>
+        </div>
+        <div class="print-tag">Front • Flip Over for Daily Recipe</div>
+      </div>
+
+      <table class="print-grid" id="printFrontTable">
+        <tbody></tbody>
+      </table>
+
+      <div class="print-footer">
+        <span>Gagan &amp; Jass • 12-Day Cocktail Advent Calendar</span>
+        <span>Print Duplex • Flip on Long Edge • Black &amp; White Ready</span>
+      </div>
+    </section>
+
+    <!-- PAGE 2: BACK 12-DAY MIRRORED RECIPES -->
+    <section class="print-page">
+      <div class="print-header">
+        <div>
+          <h2>Quick Recipes &amp; Toasts for Two</h2>
+          <span class="print-sub">Mirrored column order aligns directly behind each front card</span>
+        </div>
+        <div class="print-tag">Back • 1–2 Min Easy Recipes</div>
+      </div>
+
+      <table class="print-grid" id="printBackTable">
+        <tbody></tbody>
+      </table>
+
+      <div class="print-footer">
+        <span>Gagan &amp; Jass • Back Side (Mirrored Grid)</span>
+        <span>Ingredients: Gin, Vodka, Wine, Tequila, Whiskey, Lime, Lemon, Orange, Sparkling Water &amp; Soda</span>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * Complete 12-day cocktail data tailored for Gagan & Jass.
+     * Uses ONLY: gin, vodka, wine, tequila, whiskey, lime, lemon, orange, sparkling water, soda (+ ice).
+     */
+    const COCKTAIL_DAYS = [
+      {
+        day: 1,
+        code: "Day 01",
+        name: "Gagan's Shagun Spritz",
+        spirit: "Wine",
+        glassType: "flute",
+        tagline: "Still bubbly after all this time.",
+        ingredients: "4 oz chilled wine, 2 oz sparkling water, 0.5 oz fresh orange juice, ice.",
+        method: "Fill a glass halfway with ice, add wine and orange juice, top with sparkling water, and stir once.",
+        toast: "Clink glasses and share your favorite memory from this past year."
+      },
+      {
+        day: 2,
+        code: "Day 02",
+        name: "Jass's Velvet Fizz",
+        spirit: "Gin",
+        glassType: "coupe",
+        tagline: "Crisp, bright, and effortlessly intoxicating.",
+        ingredients: "2 oz gin, 0.75 oz fresh lemon juice, 3 oz chilled sparkling water, ice.",
+        method: "Stir gin and lemon juice over ice for 10 seconds, strain or pour over fresh ice, and top with sparkling water.",
+        toast: "Name one thing you love most about cozy nights in together."
+      },
+      {
+        day: 3,
+        code: "Day 03",
+        name: "Midnight Gagan Crush",
+        spirit: "Tequila",
+        glassType: "rocks",
+        tagline: "A little zest, a little heat, all my heart.",
+        ingredients: "2 oz tequila, 1 oz fresh lime juice, 2 oz soda, lime wedge, ice.",
+        method: "Pour tequila and lime juice over ice in a rocks glass, stir, top with soda, and add a fresh lime squeeze.",
+        toast: "Toast to spontaneous adventures and your next trip side by side."
+      },
+      {
+        day: 4,
+        code: "Day 04",
+        name: "Jass's Citrus Kiss",
+        spirit: "Vodka",
+        glassType: "highball",
+        tagline: "Pure chemistry in every single pour.",
+        ingredients: "2 oz vodka, 0.5 oz lemon juice, 0.5 oz orange juice, 3 oz sparkling water, ice.",
+        method: "Build over ice in a tall glass with vodka, lemon, and orange juice; top gently with sparkling water.",
+        toast: "Share the exact moment you knew you were falling for each other."
+      },
+      {
+        day: 5,
+        code: "Day 05",
+        name: "Gagan's Fireside Peg",
+        spirit: "Whiskey",
+        glassType: "rocks",
+        tagline: "Warm hands, warm hearts, slow evening.",
+        ingredients: "2 oz whiskey, 0.5 oz orange juice, 2.5 oz chilled soda, ice.",
+        method: "Stir whiskey and orange juice over ice in a rocks glass, then top with crisp soda.",
+        toast: "Put phones away for 30 minutes—tonight belongs to Gagan and Jass."
+      },
+      {
+        day: 6,
+        code: "Day 06",
+        name: "Jass's Starlight Gimlet",
+        spirit: "Gin",
+        glassType: "coupe",
+        tagline: "Halfway there, still my favorite date.",
+        ingredients: "2 oz gin, 0.75 oz fresh lime juice, 2.5 oz sparkling water, ice.",
+        method: "Combine gin, fresh lime juice, and ice in a glass, stir briskly until chilled, and top with sparkling water.",
+        toast: "Cheers to halfway through the countdown—and a lifetime to go."
+      },
+      {
+        day: 7,
+        code: "Day 07",
+        name: "Gagan & Jass Sunset",
+        spirit: "Wine",
+        glassType: "flute",
+        tagline: "Golden hour glow after sundown.",
+        ingredients: "4 oz red or white wine, 1 oz orange juice, 0.25 oz lemon juice, 2 oz soda, ice.",
+        method: "Pour wine, orange juice, and lemon juice over ice, then float chilled soda on top.",
+        toast: "Play a favorite song together while you sip."
+      },
+      {
+        day: 8,
+        code: "Day 08",
+        name: "Jass's Sunburst Splash",
+        spirit: "Tequila",
+        glassType: "highball",
+        tagline: "Bright sunshine in the middle of winter.",
+        ingredients: "2 oz tequila, 1 oz orange juice, 0.5 oz lime juice, 2.5 oz sparkling water, ice.",
+        method: "Stir tequila, orange juice, and lime juice over ice in a tall glass, then top with sparkling water.",
+        toast: "Share one dream destination you want to visit together next year."
+      },
+      {
+        day: 9,
+        code: "Day 09",
+        name: "Gagan's Golden Sour",
+        spirit: "Whiskey",
+        glassType: "rocks",
+        tagline: "Tart, bold, and completely unforgettable.",
+        ingredients: "2 oz whiskey, 0.75 oz lemon juice, 0.5 oz orange juice, 1.5 oz soda, ice.",
+        method: "Stir whiskey, lemon juice, and orange juice vigorously over ice until well-chilled, then add a splash of soda.",
+        toast: "Raise a glass to the little quirks that make you laugh every day."
+      },
+      {
+        day: 10,
+        code: "Day 10",
+        name: "Jass's Winter Bloom",
+        spirit: "Gin",
+        glassType: "flute",
+        tagline: "Clean, crisp, and tailored like us.",
+        ingredients: "2 oz gin, 0.75 oz orange juice, 0.25 oz lemon juice, 3 oz sparkling water, ice.",
+        method: "Pour gin, orange juice, and lemon juice over ice, stir gently, and top with sparkling water.",
+        toast: "Give each other a genuine compliment you haven't said this week."
+      },
+      {
+        day: 11,
+        code: "Day 11",
+        name: "Gagan's Late-Night Twist",
+        spirit: "Vodka",
+        glassType: "highball",
+        tagline: "Crystal clear intentions and good nights.",
+        ingredients: "2 oz vodka, 0.75 oz lime juice, 0.25 oz lemon juice, 3 oz soda, ice.",
+        method: "Fill a tall glass with ice, add vodka, lime juice, and lemon juice, and top with cold soda.",
+        toast: "One night left on the calendar—toast to making tomorrow unforgettable."
+      },
+      {
+        day: 12,
+        code: "Day 12",
+        name: "Jass Royale",
+        spirit: "Wine",
+        glassType: "flute",
+        tagline: "Grand finale—forever on tap.",
+        ingredients: "1 oz gin or vodka, 0.5 oz lemon juice, 0.5 oz orange juice, 3.5 oz chilled wine, splash soda, ice.",
+        method: "Pour spirit and citrus juices over ice, top generously with chilled wine, and finish with a splash of soda.",
+        toast: "Final Toast: May every season together sparkle as bright as tonight."
+      }
+    ];
+
+    let activeFilter = "All";
+    let allFlipped = false;
+
+    /**
+     * Returns a clean inline SVG glass icon matching the drink style.
+     */
+    function getGlassSvg(type, classes = "h-7 w-7") {
+      if (type === "flute") {
+        return `<svg class="${classes}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 2h8l-1 8a3 3 0 01-6 0L8 2z" />
+          <path d="M12 13v9" />
+          <path d="M8 22h8" />
+          <path d="M9.5 6h5" />
+        </svg>`;
+      }
+      if (type === "coupe") {
+        return `<svg class="${classes}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 4h14l-7 9-7-9z" />
+          <path d="M12 13v9" />
+          <path d="M8 22h8" />
+          <path d="M7.5 7h9" />
+        </svg>`;
+      }
+      if (type === "highball") {
+        return `<svg class="${classes}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 3h10l-1 18H8L7 3z" />
+          <path d="M7.7 8h8.6" />
+          <circle cx="11" cy="13" r="1.2" />
+          <circle cx="13.5" cy="16" r="1.2" />
+        </svg>`;
+      }
+      // Default: rocks glass
+      return `<svg class="${classes}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 6h14l-1.5 14h-11L5 6z" />
+        <path d="M5.6 10.5h12.8" />
+        <rect x="8.5" y="12.5" width="3" height="3" rx="0.5" />
+        <rect x="12.5" y="14" width="3" height="3" rx="0.5" />
+      </svg>`;
+    }
+
+    /**
+     * Renders the interactive 4x3 advent calendar grid.
+     */
+    function renderInteractiveGrid() {
+      const grid = document.getElementById("adventGrid");
+      const statusNote = document.getElementById("statusNote");
+
+      const visibleItems = activeFilter === "All"
+        ? COCKTAIL_DAYS
+        : COCKTAIL_DAYS.filter(item => item.spirit === activeFilter);
+
+      statusNote.innerHTML = activeFilter === "All"
+        ? `Showing all <span class="font-semibold text-amber-200">12</span> days • Click any card to flip`
+        : `Showing <span class="font-semibold text-amber-200">${visibleItems.length}</span> ${activeFilter} cocktail${visibleItems.length > 1 ? "s" : ""} • Click any card to flip`;
+
+      grid.innerHTML = visibleItems.map(item => {
+        const flippedClass = allFlipped ? "is-flipped" : "";
+        return `
+          <div class="advent-scene">
+            <div
+              class="advent-card ${flippedClass}"
+              role="button"
+              tabindex="0"
+              aria-label="${item.code}: ${item.name}. Click to flip for recipe."
+              onclick="this.classList.toggle('is-flipped'); syncToggleLabel();"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.classList.toggle('is-flipped');syncToggleLabel();}"
+            >
+              <!-- FRONT FACE -->
+              <div class="advent-face advent-face-front flex flex-col justify-between border border-amber-200/20 bg-gradient-to-b from-stone-900 via-stone-900 to-stone-950 p-5 shadow-lg transition-all duration-300">
+                <div class="flex items-center justify-between border-b border-stone-800 pb-2.5">
+                  <span class="text-xs font-bold uppercase tracking-[0.16em] text-amber-300">${item.code}</span>
+                  <span class="rounded-full border border-stone-700 bg-stone-800/90 px-2.5 py-0.5 text-[11px] font-medium text-stone-300">${item.spirit}</span>
+                </div>
+
+                <div class="my-auto flex flex-col items-center py-3 text-center">
+                  <div class="mb-2.5 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-300/25 bg-amber-400/10 text-amber-300">
+                    ${getGlassSvg(item.glassType, "h-6 w-6")}
+                  </div>
+                  <h2 class="font-display text-2xl font-bold leading-snug text-amber-50">
+                    ${item.name}
+                  </h2>
+                  <p class="mt-1.5 text-xs italic leading-relaxed text-stone-300">
+                    “${item.tagline}”
+                  </p>
+                </div>
+
+                <div class="flex items-center justify-between border-t border-stone-800/80 pt-2 text-[11px] font-medium text-stone-400">
+                  <span>Gagan &amp; Jass ♡</span>
+                  <span class="text-amber-300/90">Tap for recipe ↻</span>
+                </div>
+              </div>
+
+              <!-- BACK FACE (RECIPE) -->
+              <div class="advent-face advent-face-back flex flex-col justify-between border border-amber-400/40 bg-gradient-to-b from-stone-800 to-stone-900 p-4 text-left shadow-xl">
+                <div>
+                  <div class="flex items-center justify-between gap-2 border-b border-stone-700 pb-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">${item.code} • Recipe</span>
+                    <span class="text-[11px] text-stone-400">Tap to flip ↺</span>
+                  </div>
+                  <h3 class="font-display mt-1.5 text-lg font-bold leading-tight text-amber-100">
+                    ${item.name}
+                  </h3>
+                  <p class="mt-1.5 text-xs leading-relaxed text-stone-200">
+                    <span class="font-semibold text-amber-300">Ingredients:</span> ${item.ingredients}
+                  </p>
+                  <p class="mt-1.5 text-xs leading-relaxed text-stone-300">
+                    <span class="font-semibold text-amber-300">Quick Make:</span> ${item.method}
+                  </p>
+                </div>
+
+                <div class="mt-2 border-t border-dashed border-stone-600 pt-2 text-[11px] italic leading-snug text-amber-200/90">
+                  Toast: “${item.toast}”
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /**
+     * Filters the visible calendar cards by spirit category.
+     */
+    function setFilter(spirit) {
+      activeFilter = spirit;
+      document.querySelectorAll(".filter-pill").forEach(btn => {
+        const isSelected = btn.getAttribute("data-filter") === spirit;
+        if (isSelected) {
+          btn.className = "filter-pill rounded-full bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-stone-950 transition";
+        } else {
+          btn.className = "filter-pill rounded-full border border-stone-700 bg-stone-800/80 px-3.5 py-1.5 text-xs font-semibold text-stone-200 transition hover:border-amber-400/50 hover:text-amber-200";
+        }
+      });
+      renderInteractiveGrid();
+    }
+
+    /**
+     * Flips all currently displayed cards between front and recipe back.
+     */
+    function toggleAllCards() {
+      allFlipped = !allFlipped;
+      document.querySelectorAll(".advent-card").forEach(card => {
+        card.classList.toggle("is-flipped", allFlipped);
+      });
+      syncToggleLabel();
+    }
+
+    /**
+     * Keeps the "Flip All" button label accurate if individual cards are flipped.
+     */
+    function syncToggleLabel() {
+      const cards = Array.from(document.querySelectorAll(".advent-card"));
+      if (!cards.length) return;
+      const flippedCount = cards.filter(c => c.classList.contains("is-flipped")).length;
+      allFlipped = flippedCount === cards.length;
+      document.getElementById("toggleAllLabel").textContent = allFlipped ? "Show All Fronts" : "Flip All Recipes";
+    }
+
+    /**
+     * Populates the 2-page printable front/back sheet.
+     * Page 2 mirrors column order per row (04-03-02-01, 08-07-06-05, 12-11-10-09)
+     * so duplex printing (flip on long edge) aligns every recipe behind its front card.
+     */
+    function renderPrintTables() {
+      const frontTbody = document.querySelector("#printFrontTable tbody");
+      const backTbody = document.querySelector("#printBackTable tbody");
+
+      const rows = [
+        [COCKTAIL_DAYS[0], COCKTAIL_DAYS[1], COCKTAIL_DAYS[2], COCKTAIL_DAYS[3]],
+        [COCKTAIL_DAYS[4], COCKTAIL_DAYS[5], COCKTAIL_DAYS[6], COCKTAIL_DAYS[7]],
+        [COCKTAIL_DAYS[8], COCKTAIL_DAYS[9], COCKTAIL_DAYS[10], COCKTAIL_DAYS[11]]
+      ];
+
+      frontTbody.innerHTML = rows.map(row => `
+        <tr>
+          ${row.map(item => `
+            <td>
+              <div class="print-front-box">
+                <div class="print-cell-top">
+                  <span>${item.code}</span>
+                  <span>♡</span>
+                </div>
+                <div class="print-front-center">
+                  <div style="margin-bottom: 1.5mm;">${getGlassSvg(item.glassType, "h-5 w-5")}</div>
+                  <div class="print-front-title">${item.name}</div>
+                  <p class="print-front-quote">“${item.tagline}”</p>
+                </div>
+                <div style="font-size: 6.8pt; letter-spacing: 0.06em; text-transform: uppercase; border-top: 0.4pt solid #000000; padding-top: 1mm;">
+                  Gagan &amp; Jass
+                </div>
+              </div>
+            </td>
+          `).join("")}
+        </tr>
+      `).join("");
+
+      backTbody.innerHTML = rows.map(row => {
+        const mirroredRow = [...row].reverse();
+        return `
+          <tr>
+            ${mirroredRow.map(item => `
+              <td>
+                <div class="print-back-box">
+                  <div>
+                    <div class="print-back-head">
+                      <span class="print-back-day">${item.code}</span>
+                      <span class="print-back-name">${item.name}</span>
+                    </div>
+                    <p class="print-back-line"><strong>Mix:</strong> ${item.ingredients}</p>
+                    <p class="print-back-line"><strong>Make:</strong> ${item.method}</p>
+                  </div>
+                  <div class="print-back-toast">“${item.toast}”</div>
+                </div>
+              </td>
+            `).join("")}
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // Initialize interactive calendar and print tables on load
+    renderInteractiveGrid();
+    renderPrintTables();
+  </script>
+</body>
+</html>
