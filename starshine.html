@@ -1,0 +1,728 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>To The Moon & Infinity</title>
+    <!-- Tailwind CSS for responsive layout and typography utilities -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Great Vibes for romantic handwritten script & Cormorant Garamond for elegant serif -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Custom font family utilities */
+        .font-serif-elegant {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+        }
+        .font-script-romantic {
+            font-family: 'Great Vibes', cursive;
+        }
+
+        /* Prevent scrolling and overscroll bounce on mobile devices */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #03050c;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        /* Fullscreen Canvas */
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* Soft glowing text animations */
+        @keyframes etherealGlow {
+            0%, 100% {
+                text-shadow: 
+                    0 0 12px rgba(255, 240, 245, 0.55),
+                    0 0 28px rgba(232, 180, 210, 0.35),
+                    0 0 48px rgba(147, 112, 219, 0.25);
+            }
+            50% {
+                text-shadow: 
+                    0 0 18px rgba(255, 250, 255, 0.85),
+                    0 0 38px rgba(255, 192, 225, 0.55),
+                    0 0 65px rgba(160, 130, 235, 0.4);
+            }
+        }
+
+        @keyframes floatSlow {
+            0%, 100% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-6px);
+            }
+        }
+
+        @keyframes fadeInReveal {
+            0% {
+                opacity: 0;
+                transform: translateY(14px) scale(0.98);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .glow-message {
+            animation: etherealGlow 5s ease-in-out infinite, fadeInReveal 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .float-container {
+            animation: floatSlow 7s ease-in-out infinite;
+        }
+
+        .signature-glow {
+            text-shadow: 
+                0 0 10px rgba(255, 225, 235, 0.6),
+                0 0 24px rgba(244, 164, 192, 0.4);
+            animation: fadeInReveal 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Subtle interactive hint fade */
+        @keyframes pulseHint {
+            0%, 100% { opacity: 0.35; }
+            50% { opacity: 0.75; }
+        }
+        .hint-pulse {
+            animation: pulseHint 4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="relative w-full h-full flex items-center justify-center text-white">
+
+    <!-- Interactive Night Sky Canvas -->
+    <canvas id="nightSkyCanvas"></canvas>
+
+    <!-- UI Overlay Layer (pointer-events-none so clicks/taps pass seamlessly to the canvas) -->
+    <main class="relative z-10 w-full h-full flex flex-col justify-between p-6 sm:p-10 md:p-14 pointer-events-none">
+        
+        <!-- Top Subtle Interactive Prompt & Sound Toggle -->
+        <header class="w-full flex justify-between items-center">
+            <div class="text-xs sm:text-sm tracking-[0.25em] uppercase text-indigo-200/60 font-serif-elegant hint-pulse">
+                Tap or move across the stars
+            </div>
+            
+            <!-- Optional Ambient Chime Toggle Button (Pointer events enabled) -->
+            <button id="soundToggleBtn" 
+                    aria-label="Toggle Celestial Chimes"
+                    class="pointer-events-auto flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 backdrop-blur-md text-xs sm:text-sm text-rose-100/80 transition-all duration-300 shadow-lg active:scale-95">
+                <svg id="soundIconOff" class="w-4 h-4 text-rose-200/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                </svg>
+                <svg id="soundIconOn" class="w-4 h-4 text-amber-200 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+                <span id="soundLabel" class="font-serif-elegant tracking-wider">Chimes: Off</span>
+            </button>
+        </header>
+
+        <!-- Center Romantic Message Container -->
+        <section id="messageParallaxContainer" class="my-auto mx-auto max-w-3xl text-center px-4 sm:px-8 transition-transform duration-150 ease-out">
+            <div class="float-container">
+                <!-- Decorative Celestial Divider Above -->
+                <div class="flex items-center justify-center gap-3 mb-4 sm:mb-6 opacity-75">
+                    <span class="h-[1px] w-12 sm:w-20 bg-gradient-to-r from-transparent via-rose-200/60 to-rose-100"></span>
+                    <span class="text-rose-200 text-sm sm:text-base">✦</span>
+                    <span class="h-[1px] w-12 sm:w-20 bg-gradient-to-l from-transparent via-rose-200/60 to-rose-100"></span>
+                </div>
+
+                <!-- Main Romantic Quote -->
+                <h1 class="glow-message font-serif-elegant italic font-normal text-3xl sm:text-5xl md:text-6xl lg:text-[3.85rem] leading-snug sm:leading-tight tracking-wide text-rose-50/95">
+                    “love you to the moon and back and more till you count infinity”
+                </h1>
+
+                <!-- Decorative Infinity & Moon Flourish Below -->
+                <div class="flex items-center justify-center gap-3 mt-5 sm:mt-7 opacity-75">
+                    <span class="h-[1px] w-10 sm:w-16 bg-gradient-to-r from-transparent to-indigo-200/60"></span>
+                    <span class="text-amber-100/90 text-lg sm:text-xl font-serif-elegant tracking-widest">∞</span>
+                    <span class="h-[1px] w-10 sm:w-16 bg-gradient-to-l from-transparent to-indigo-200/60"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bottom Right Signature Container -->
+        <footer class="w-full flex justify-end items-end">
+            <div class="text-right pr-1 sm:pr-4 pb-1 sm:pb-2">
+                <p class="signature-glow font-script-romantic text-4xl sm:text-5xl md:text-6xl text-rose-100/95 tracking-wide transform -rotate-2">
+                    xoxo Gagan
+                </p>
+            </div>
+        </footer>
+
+    </main>
+
+    <script>
+        /**
+         * Romantic Night Sky Canvas Engine
+         * Features:
+         * - Multi-layered parallax twinkling stars
+         * - Ambient glowing crescent moon & soft cosmic nebula clouds
+         * - Floating golden & rose-tinted glitters/sparkles
+         * - Smooth diagonal shooting stars with glowing tails
+         * - Interactive click/tap starbursts & trail sparkles
+         * - Optional Web Audio API gentle celestial harp chimes
+         */
+        (function () {
+            const canvas = document.getElementById('nightSkyCanvas');
+            const ctx = canvas.getContext('2d');
+            const messageContainer = document.getElementById('messageParallaxContainer');
+
+            let width = window.innerWidth;
+            let height = window.innerHeight;
+            let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            // Pointer & Parallax state
+            const pointer = {
+                x: width / 2,
+                y: height / 2,
+                targetX: width / 2,
+                targetY: height / 2,
+                isActive: false
+            };
+
+            // Particle collections
+            let stars = [];
+            let glitters = [];
+            let shootingStars = [];
+            let burstParticles = [];
+            let nebulaClouds = [];
+
+            // Web Audio API state for optional gentle chimes
+            let audioCtx = null;
+            let soundEnabled = false;
+
+            const soundToggleBtn = document.getElementById('soundToggleBtn');
+            const soundIconOff = document.getElementById('soundIconOff');
+            const soundIconOn = document.getElementById('soundIconOn');
+            const soundLabel = document.getElementById('soundLabel');
+
+            /**
+             * Synthesizes a soft, dreamy celestial bell/harp chime using Web Audio API
+             */
+            function playCelestialChime(pitchMultiplier = 1) {
+                if (!soundEnabled) return;
+                try {
+                    if (!audioCtx) {
+                        const AudioContext = window.AudioContext || window.webkitAudioContext;
+                        audioCtx = new AudioContext();
+                    }
+                    if (audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+
+                    const now = audioCtx.currentTime;
+                    // Pentatonic romantic notes (C5, D5, E5, G5, A5, C6, E6)
+                    const frequencies = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1318.51];
+                    const baseFreq = frequencies[Math.floor(Math.random() * frequencies.length)] * pitchMultiplier;
+
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(baseFreq, now);
+                    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.005, now + 1.8);
+
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.linearRampToValueAtTime(0.045, now + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + 2.3);
+                } catch (e) {
+                    // Fail silently if audio is restricted
+                }
+            }
+
+            soundToggleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                soundEnabled = !soundEnabled;
+                if (soundEnabled) {
+                    soundIconOff.classList.add('hidden');
+                    soundIconOn.classList.remove('hidden');
+                    soundLabel.textContent = 'Chimes: On';
+                    playCelestialChime(1);
+                } else {
+                    soundIconOn.classList.add('hidden');
+                    soundIconOff.classList.remove('hidden');
+                    soundLabel.textContent = 'Chimes: Off';
+                }
+            });
+
+            /**
+             * Resize handler ensuring crisp high-DPI rendering and responsive particle density
+             */
+            function resizeCanvas() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                initSceneEntities();
+            }
+
+            /**
+             * Initialize stars, glitters, and ambient nebula clouds scaled to viewport
+             */
+            function initSceneEntities() {
+                const area = width * height;
+                const starCount = Math.min(Math.max(Math.floor(area / 4200), 110), 340);
+                const glitterCount = Math.min(Math.max(Math.floor(area / 14000), 35), 95);
+
+                // 1. Twinkling Background & Midground Stars
+                stars = [];
+                const starColors = ['#ffffff', '#fff4e6', '#e0e7ff', '#ffe4e6', '#fef3c7'];
+                for (let i = 0; i < starCount; i++) {
+                    const depth = Math.random(); // 0 (far) to 1 (near)
+                    stars.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        radius: 0.5 + depth * 1.7,
+                        baseAlpha: 0.25 + Math.random() * 0.65,
+                        twinkleSpeed: 0.012 + Math.random() * 0.03,
+                        twinklePhase: Math.random() * Math.PI * 2,
+                        depth: depth,
+                        color: starColors[Math.floor(Math.random() * starColors.length)],
+                        hasCrossFlare: depth > 0.85 && Math.random() > 0.55
+                    });
+                }
+
+                // 2. Floating Romantic Glitters (bokeh & 4-point sparkles)
+                glitters = [];
+                const glitterColors = [
+                    'rgba(255, 223, 186, ', // Warm champagne gold
+                    'rgba(255, 192, 217, ', // Soft rose quartz
+                    'rgba(224, 231, 255, ', // Starlight periwinkle
+                    'rgba(255, 248, 220, '  // Pearl shimmer
+                ];
+                for (let i = 0; i < glitterCount; i++) {
+                    glitters.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        vx: (Math.random() - 0.5) * 0.25,
+                        vy: -0.12 - Math.random() * 0.32, // Gentle upward drift
+                        size: 1.5 + Math.random() * 3.2,
+                        alpha: Math.random(),
+                        pulseSpeed: 0.02 + Math.random() * 0.035,
+                        pulsePhase: Math.random() * Math.PI * 2,
+                        colorPrefix: glitterColors[Math.floor(Math.random() * glitterColors.length)],
+                        isDiamond: Math.random() > 0.35,
+                        depth: 0.4 + Math.random() * 0.8
+                    });
+                }
+
+                // 3. Ambient Nebula Clouds for dreamy depth
+                nebulaClouds = [
+                    {
+                        x: width * 0.25,
+                        y: height * 0.3,
+                        radius: Math.max(width, height) * 0.42,
+                        color1: 'rgba(88, 48, 145, 0.14)',
+                        color2: 'rgba(88, 48, 145, 0)'
+                    },
+                    {
+                        x: width * 0.75,
+                        y: height * 0.68,
+                        radius: Math.max(width, height) * 0.48,
+                        color1: 'rgba(157, 56, 108, 0.12)',
+                        color2: 'rgba(157, 56, 108, 0)'
+                    },
+                    {
+                        x: width * 0.5,
+                        y: height * 0.5,
+                        radius: Math.max(width, height) * 0.38,
+                        color1: 'rgba(42, 74, 148, 0.14)',
+                        color2: 'rgba(42, 74, 148, 0)'
+                    }
+                ];
+            }
+
+            /**
+             * Draws a delicate 4-point star sparkle
+             */
+            function drawSparkleShape(x, y, radius, alpha, color) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+                ctx.fillStyle = color;
+
+                ctx.beginPath();
+                const innerRadius = radius * 0.22;
+                for (let i = 0; i < 8; i++) {
+                    const r = i % 2 === 0 ? radius : innerRadius;
+                    const angle = (i * Math.PI) / 4;
+                    const px = Math.cos(angle) * r;
+                    const py = Math.sin(angle) * r;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            /**
+             * Draws the luminous crescent moon with soft halo in the upper sky
+             */
+            function drawMoon(offsetX, offsetY, time) {
+                const isMobile = width < 640;
+                const moonX = (isMobile ? width * 0.80 : width * 0.84) + offsetX * 0.45;
+                const moonY = (isMobile ? height * 0.16 : height * 0.19) + offsetY * 0.45;
+                const moonRadius = isMobile ? 26 : 38;
+
+                const pulse = 1 + Math.sin(time * 0.0012) * 0.04;
+
+                ctx.save();
+                // Outer atmospheric moon glow
+                const haloGrad = ctx.createRadialGradient(
+                    moonX, moonY, moonRadius * 0.2,
+                    moonX, moonY, moonRadius * 5.2 * pulse
+                );
+                haloGrad.addColorStop(0, 'rgba(255, 248, 230, 0.26)');
+                haloGrad.addColorStop(0.35, 'rgba(235, 215, 255, 0.09)');
+                haloGrad.addColorStop(1, 'rgba(10, 15, 35, 0)');
+
+                ctx.fillStyle = haloGrad;
+                ctx.beginPath();
+                ctx.arc(moonX, moonY, moonRadius * 5.2 * pulse, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Crescent Moon rendered on an offscreen-like composite or via clip path
+                ctx.beginPath();
+                ctx.arc(moonX, moonY, moonRadius, 0.35 * Math.PI, 1.68 * Math.PI, false);
+                ctx.bezierCurveTo(
+                    moonX - moonRadius * 0.15, moonY - moonRadius * 0.65,
+                    moonX - moonRadius * 0.15, moonY + moonRadius * 0.65,
+                    moonX + Math.cos(0.35 * Math.PI) * moonRadius,
+                    moonY + Math.sin(0.35 * Math.PI) * moonRadius
+                );
+                ctx.closePath();
+
+                const moonFill = ctx.createLinearGradient(
+                    moonX - moonRadius, moonY - moonRadius,
+                    moonX + moonRadius, moonY + moonRadius
+                );
+                moonFill.addColorStop(0, '#fffdf7');
+                moonFill.addColorStop(0.6, '#fef0d5');
+                moonFill.addColorStop(1, '#f3d5b5');
+
+                ctx.shadowColor = 'rgba(255, 244, 214, 0.75)';
+                ctx.shadowBlur = 18;
+                ctx.fillStyle = moonFill;
+                ctx.fill();
+                ctx.restore();
+            }
+
+            /**
+             * Spawns a shooting star across the sky
+             */
+            function spawnShootingStar(customX, customY) {
+                const startX = customX !== undefined ? customX : Math.random() * width * 0.85;
+                const startY = customY !== undefined ? customY : Math.random() * height * 0.45;
+                const angle = (Math.PI / 5) + (Math.random() * 0.25); // Graceful downward-right diagonal
+                const speed = 9 + Math.random() * 7;
+
+                shootingStars.push({
+                    x: startX,
+                    y: startY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    length: 90 + Math.random() * 90,
+                    alpha: 1,
+                    decay: 0.014 + Math.random() * 0.01,
+                    width: 1.5 + Math.random() * 1.2
+                });
+            }
+
+            /**
+             * Creates a romantic burst of glitters & heart-sparkle dust on click/tap
+             */
+            function createStarburst(x, y, count = 26) {
+                const palette = ['#fff7ed', '#fbcfe8', '#fde68a', '#e0e7ff', '#ffffff'];
+                for (let i = 0; i < count; i++) {
+                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
+                    const velocity = 0.8 + Math.random() * 3.6;
+                    burstParticles.push({
+                        x: x,
+                        y: y,
+                        vx: Math.cos(angle) * velocity,
+                        vy: Math.sin(angle) * velocity,
+                        size: 2.2 + Math.random() * 4.2,
+                        alpha: 1,
+                        decay: 0.012 + Math.random() * 0.015,
+                        color: palette[Math.floor(Math.random() * palette.length)],
+                        gravity: 0.025,
+                        sparkle: Math.random() > 0.3
+                    });
+                }
+
+                // Also launch a shooting star nearby for extra magic
+                if (Math.random() > 0.25) {
+                    spawnShootingStar(
+                        Math.max(40, x - 120 + (Math.random() - 0.5) * 140),
+                        Math.max(30, y - 100)
+                    );
+                }
+            }
+
+            /**
+             * Main Animation Loop
+             */
+            let lastShootingStarTime = 0;
+            function animate(timestamp) {
+                // Smoothly interpolate pointer for silky parallax
+                pointer.x += (pointer.targetX - pointer.x) * 0.05;
+                pointer.y += (pointer.targetY - pointer.y) * 0.05;
+
+                const normX = (pointer.x - width / 2) / (width / 2 || 1);
+                const normY = (pointer.y - height / 2) / (height / 2 || 1);
+
+                // Subtle 3D-like parallax shift on the central message
+                if (messageContainer) {
+                    messageContainer.style.transform = `translate3d(${normX * -10}px, ${normY * -8}px, 0)`;
+                }
+
+                // 1. Deep Midnight Sky Gradient Background
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+                skyGrad.addColorStop(0, '#02040a');
+                skyGrad.addColorStop(0.45, '#090d24');
+                skyGrad.addColorStop(0.82, '#131638');
+                skyGrad.addColorStop(1, '#1b183d');
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, width, height);
+
+                // 2. Render Soft Ambient Nebula Glows
+                nebulaClouds.forEach((cloud, idx) => {
+                    const shiftX = normX * (15 + idx * 8);
+                    const shiftY = normY * (15 + idx * 8);
+                    const grad = ctx.createRadialGradient(
+                        cloud.x + shiftX, cloud.y + shiftY, 10,
+                        cloud.x + shiftX, cloud.y + shiftY, cloud.radius
+                    );
+                    grad.addColorStop(0, cloud.color1);
+                    grad.addColorStop(1, cloud.color2);
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, width, height);
+                });
+
+                // 3. Render Crescent Moon & Halo
+                drawMoon(normX * -24, normY * -20, timestamp);
+
+                // 4. Render Twinkling Stars with Parallax
+                for (let i = 0; i < stars.length; i++) {
+                    const s = stars[i];
+                    s.twinklePhase += s.twinkleSpeed;
+                    const twinkleFactor = 0.55 + 0.45 * Math.sin(s.twinklePhase);
+                    const alpha = s.baseAlpha * twinkleFactor;
+
+                    const px = (s.x + normX * -28 * s.depth + width) % width;
+                    const py = (s.y + normY * -24 * s.depth + height) % height;
+
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
+                    ctx.fillStyle = s.color;
+                    ctx.beginPath();
+                    ctx.arc(px, py, s.radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Add delicate cross flare to brightest stars
+                    if (s.hasCrossFlare && twinkleFactor > 0.78) {
+                        drawSparkleShape(px, py, s.radius * 3.4, alpha * 0.85, s.color);
+                    }
+                    ctx.restore();
+                }
+
+                // 5. Render Floating Glitters & Sparkle Dust
+                for (let i = 0; i < glitters.length; i++) {
+                    const g = glitters[i];
+                    g.x += g.vx;
+                    g.y += g.vy;
+                    g.pulsePhase += g.pulseSpeed;
+
+                    // Wrap smoothly around screen edges
+                    if (g.y < -15) {
+                        g.y = height + 15;
+                        g.x = Math.random() * width;
+                    }
+                    if (g.x < -15) g.x = width + 15;
+                    if (g.x > width + 15) g.x = -15;
+
+                    const shimmer = Math.max(0, Math.sin(g.pulsePhase));
+                    const gx = g.x + normX * -38 * g.depth;
+                    const gy = g.y + normY * -32 * g.depth;
+
+                    if (g.isDiamond) {
+                        drawSparkleShape(gx, gy, g.size * (0.7 + shimmer * 0.8), shimmer * 0.9, g.colorPrefix + '1)');
+                    } else {
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.arc(gx, gy, g.size * 0.65, 0, Math.PI * 2);
+                        ctx.fillStyle = g.colorPrefix + (shimmer * 0.75) + ')';
+                        ctx.shadowColor = g.colorPrefix + '0.8)';
+                        ctx.shadowBlur = 8;
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                }
+
+                // 6. Periodic Natural Shooting Stars
+                if (timestamp - lastShootingStarTime > 3400 + Math.random() * 2500) {
+                    spawnShootingStar();
+                    lastShootingStarTime = timestamp;
+                }
+
+                for (let i = shootingStars.length - 1; i >= 0; i--) {
+                    const ss = shootingStars[i];
+                    ss.x += ss.vx;
+                    ss.y += ss.vy;
+                    ss.alpha -= ss.decay;
+
+                    if (ss.alpha <= 0 || ss.x > width + 200 || ss.y > height + 200) {
+                        shootingStars.splice(i, 1);
+                        continue;
+                    }
+
+                    const mag = Math.hypot(ss.vx, ss.vy);
+                    const tailX = ss.x - (ss.vx / mag) * ss.length;
+                    const tailY = ss.y - (ss.vy / mag) * ss.length;
+
+                    const tailGrad = ctx.createLinearGradient(ss.x, ss.y, tailX, tailY);
+                    tailGrad.addColorStop(0, `rgba(255, 250, 240, ${ss.alpha})`);
+                    tailGrad.addColorStop(0.3, `rgba(255, 205, 225, ${ss.alpha * 0.55})`);
+                    tailGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+                    ctx.save();
+                    ctx.strokeStyle = tailGrad;
+                    ctx.lineWidth = ss.width;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(ss.x, ss.y);
+                    ctx.lineTo(tailX, tailY);
+                    ctx.stroke();
+
+                    // Glowing star head
+                    drawSparkleShape(ss.x, ss.y, 6, ss.alpha, '#ffffff');
+                    ctx.restore();
+                }
+
+                // 7. Interactive Click/Tap Burst Particles
+                for (let i = burstParticles.length - 1; i >= 0; i--) {
+                    const bp = burstParticles[i];
+                    bp.x += bp.vx;
+                    bp.y += bp.vy;
+                    bp.vy += bp.gravity;
+                    bp.vx *= 0.98;
+                    bp.vy *= 0.98;
+                    bp.alpha -= bp.decay;
+
+                    if (bp.alpha <= 0) {
+                        burstParticles.splice(i, 1);
+                        continue;
+                    }
+
+                    if (bp.sparkle) {
+                        drawSparkleShape(bp.x, bp.y, bp.size, bp.alpha, bp.color);
+                    } else {
+                        ctx.save();
+                        ctx.globalAlpha = bp.alpha;
+                        ctx.fillStyle = bp.color;
+                        ctx.beginPath();
+                        ctx.arc(bp.x, bp.y, bp.size * 0.45, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                }
+
+                requestAnimationFrame(animate);
+            }
+
+            /**
+             * Interactive Mouse & Touch Event Listeners
+             */
+            function handlePointerMove(clientX, clientY) {
+                pointer.targetX = clientX;
+                pointer.targetY = clientY;
+
+                // Leave a subtle trail of fairy-dust sparkles while moving
+                if (Math.random() > 0.55) {
+                    burstParticles.push({
+                        x: clientX + (Math.random() - 0.5) * 14,
+                        y: clientY + (Math.random() - 0.5) * 14,
+                        vx: (Math.random() - 0.5) * 0.6,
+                        vy: -0.3 - Math.random() * 0.5,
+                        size: 2 + Math.random() * 2.8,
+                        alpha: 0.85,
+                        decay: 0.022,
+                        color: Math.random() > 0.5 ? '#fde68a' : '#fbcfe8',
+                        gravity: 0,
+                        sparkle: true
+                    });
+                }
+            }
+
+            window.addEventListener('mousemove', (e) => {
+                handlePointerMove(e.clientX, e.clientY);
+            });
+
+            window.addEventListener('mousedown', (e) => {
+                // Ignore clicks on the sound toggle button
+                if (e.target.closest('#soundToggleBtn')) return;
+                createStarburst(e.clientX, e.clientY, 28);
+                playCelestialChime(1);
+            });
+
+            window.addEventListener('touchstart', (e) => {
+                if (e.target.closest('#soundToggleBtn')) return;
+                if (e.touches.length > 0) {
+                    const touch = e.touches[0];
+                    pointer.targetX = touch.clientX;
+                    pointer.targetY = touch.clientY;
+                    createStarburst(touch.clientX, touch.clientY, 28);
+                    playCelestialChime(1.1);
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchmove', (e) => {
+                if (e.touches.length > 0) {
+                    const touch = e.touches[0];
+                    handlePointerMove(touch.clientX, touch.clientY);
+                }
+            }, { passive: true });
+
+            window.addEventListener('resize', resizeCanvas);
+
+            // Start everything cleanly after window load
+            window.onload = function () {
+                resizeCanvas();
+                // Launch an initial welcoming shooting star after a short moment
+                setTimeout(() => spawnShootingStar(width * 0.2, height * 0.18), 900);
+                requestAnimationFrame(animate);
+            };
+        })();
+    </script>
+</body>
+</html>
