@@ -1,0 +1,1107 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>JASS — Animated Beauty Word Cloud</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #3a9be8;
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* Custom sleek range slider for the floating control pill */
+    input[type="range"].glass-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 78px;
+      height: 4px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.45);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].glass-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].glass-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    input[type="range"].glass-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: none;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+
+    .control-pill {
+      background: rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.48);
+      box-shadow: 0 8px 32px rgba(17, 74, 130, 0.18);
+    }
+
+    /* Romantic glowing signature */
+    .signature-text {
+      font-family: 'Dancing Script', cursive;
+      text-shadow:
+        0 2px 10px rgba(21, 78, 138, 0.55),
+        0 0 18px rgba(255, 192, 219, 0.75),
+        0 0 6px rgba(255, 255, 255, 0.65);
+    }
+
+    /* Romantic top & bottom phrases */
+    .phrase-text {
+      font-family: 'Dancing Script', cursive;
+      text-shadow:
+        0 2px 12px rgba(21, 78, 138, 0.52),
+        0 0 22px rgba(255, 210, 228, 0.85),
+        0 0 8px rgba(255, 255, 255, 0.75);
+    }
+
+    /* Subtle translucent circular music button */
+    .music-btn {
+      background: rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 4px 16px rgba(17, 74, 130, 0.16);
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .music-btn:hover {
+      background: rgba(255, 255, 255, 0.34);
+      transform: scale(1.08);
+    }
+
+    .music-btn:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body>
+  <!-- Full-screen procedural HTML5 Canvas -->
+  <canvas id="scene"></canvas>
+
+  <!-- Subtle top-right music toggle & interaction hint -->
+  <div class="fixed top-4 right-4 z-20 flex items-center gap-2.5">
+    <div id="hintText" class="pointer-events-none text-white/90 text-xs font-medium bg-white/15 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/30 shadow-sm transition-opacity duration-1000">
+      Tap anywhere for hearts &amp; music ✨
+    </div>
+    <button
+      id="musicToggle"
+      type="button"
+      aria-label="Toggle romantic music"
+      title="Toggle romantic music"
+      class="music-btn w-10 h-10 rounded-full flex items-center justify-center text-white cursor-pointer"
+    >
+      <!-- Playing icon (music note) -->
+      <svg id="iconMusicOn" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18V5l12-2v13"></path>
+        <circle cx="6" cy="18" r="3"></circle>
+        <circle cx="18" cy="16" r="3"></circle>
+      </svg>
+      <!-- Muted / paused icon -->
+      <svg id="iconMusicOff" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18V5l12-2v13"></path>
+        <line x1="2" y1="2" x2="22" y2="22"></line>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Romantic Signature fixed at the bottom right of the page -->
+  <div class="fixed bottom-4 right-5 sm:bottom-5 sm:right-6 z-20 pointer-events-none select-none">
+    <span class="signature-text text-2xl sm:text-3xl md:text-4xl font-bold text-white tracking-wide whitespace-nowrap">
+      xoxo Gagan
+    </span>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d');
+
+      const hintText = document.getElementById('hintText');
+      const musicToggle = document.getElementById('musicToggle');
+      const iconMusicOn = document.getElementById('iconMusicOn');
+      const iconMusicOff = document.getElementById('iconMusicOff');
+
+      // Fade out hint after 6 seconds
+      setTimeout(() => {
+        hintText.style.opacity = '0';
+      }, 6000);
+
+      // -----------------------------------------------------------------------
+      // ROMANTIC WEB AUDIO API MUSIC ENGINE (Dreamy Piano & Soft Pad at ~68 BPM)
+      // -----------------------------------------------------------------------
+      const romanticMusic = (function () {
+        let audioCtx = null;
+        let masterGain = null;
+        let delayNode = null;
+        let feedbackGain = null;
+        let isPlaying = false;
+        let isMuted = false;
+        let userHasInteracted = false;
+        let schedulerTimer = null;
+        let stepIndex = 0;
+
+        // 68 BPM -> 1 beat = ~0.882s, 8th note step = ~0.441s
+        const STEP_MS = 441;
+
+        // Warm romantic chord progression: Fmaj7 -> Em7 -> Dm7 -> Cmaj7
+        // Each chord spans 8 eighth-note steps (1 bar)
+        const CHORDS = [
+          {
+            pad: [174.61, 220.00, 261.63, 329.63], // F3 A3 C4 E4
+            arp: [349.23, 440.00, 523.25, 659.25, 783.99, 659.25, 523.25, 440.00]
+          },
+          {
+            pad: [164.81, 196.00, 246.94, 293.66], // E3 G3 B3 D4
+            arp: [329.63, 392.00, 493.88, 587.33, 659.25, 587.33, 493.88, 392.00]
+          },
+          {
+            pad: [146.83, 174.61, 220.00, 261.63], // D3 F3 A3 C4
+            arp: [293.66, 349.23, 440.00, 523.25, 659.25, 523.25, 440.00, 349.23]
+          },
+          {
+            pad: [130.81, 164.81, 196.00, 246.94], // C3 E3 G3 B3
+            arp: [261.63, 329.63, 392.00, 493.88, 523.25, 493.88, 392.00, 329.63]
+          }
+        ];
+
+        // Gentle high melody accents sprinkled over the 4-bar loop
+        const MELODY = {
+          0:  880.00, // A5
+          3:  783.99, // G5
+          6:  659.25, // E5
+          8:  783.99, // G5
+          12: 659.25, // E5
+          16: 698.46, // F5
+          19: 659.25, // E5
+          22: 587.33, // D5
+          24: 659.25, // E5
+          28: 523.25  // C5
+        };
+
+        function initAudio() {
+          if (audioCtx) return;
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+
+          audioCtx = new AudioContextClass();
+
+          // Master gain for smooth fade in/out
+          masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+
+          // Soft lowpass filter to keep the tone warm and dreamy
+          const warmFilter = audioCtx.createBiquadFilter();
+          warmFilter.type = 'lowpass';
+          warmFilter.frequency.setValueAtTime(2200, audioCtx.currentTime);
+          warmFilter.Q.setValueAtTime(0.7, audioCtx.currentTime);
+
+          // Subtle dreamy delay / echo
+          delayNode = audioCtx.createDelay(1.0);
+          delayNode.delayTime.setValueAtTime(0.44, audioCtx.currentTime);
+          feedbackGain = audioCtx.createGain();
+          feedbackGain.gain.setValueAtTime(0.32, audioCtx.currentTime);
+
+          const delayWet = audioCtx.createGain();
+          delayWet.gain.setValueAtTime(0.28, audioCtx.currentTime);
+
+          // Routing
+          masterGain.connect(warmFilter);
+          warmFilter.connect(audioCtx.destination);
+          warmFilter.connect(delayNode);
+          delayNode.connect(feedbackGain);
+          feedbackGain.connect(delayNode);
+          delayNode.connect(delayWet);
+          delayWet.connect(audioCtx.destination);
+        }
+
+        function playPadChord(frequencies, durationSec) {
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          frequencies.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            // Tiny detune for a lush chorus-like warmth
+            osc.frequency.setValueAtTime(freq, now);
+            osc.detune.setValueAtTime((idx % 2 === 0 ? -4 : 4), now);
+
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.045, now + 0.9);
+            gain.gain.setValueAtTime(0.042, now + durationSec - 1.1);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec + 0.8);
+
+            osc.connect(gain);
+            gain.connect(masterGain);
+            osc.start(now);
+            osc.stop(now + durationSec + 1.0);
+          });
+        }
+
+        function playSoftNote(freq, volume, durationSec, type = 'triangle') {
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+
+          // Smooth piano-like attack and lingering release
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(volume, now + 0.045);
+          gain.gain.exponentialRampToValueAtTime(volume * 0.4, now + durationSec * 0.35);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + durationSec + 0.08);
+        }
+
+        function scheduleStep() {
+          if (!isPlaying || isMuted || !audioCtx || audioCtx.state !== 'running') return;
+
+          const totalSteps = CHORDS.length * 8;
+          const current = stepIndex % totalSteps;
+          const chordIdx = Math.floor(current / 8);
+          const arpIdx = current % 8;
+          const chord = CHORDS[chordIdx];
+
+          // Trigger warm pad at the start of each bar
+          if (arpIdx === 0) {
+            playPadChord(chord.pad, (STEP_MS * 8) / 1000);
+          }
+
+          // Gentle arpeggiated piano note
+          const arpFreq = chord.arp[arpIdx];
+          playSoftNote(arpFreq, 0.055, 1.85, 'sine');
+          // Subtle harmonic shimmer
+          playSoftNote(arpFreq * 2, 0.012, 1.1, 'sine');
+
+          // Occasional dreamy melody note on top
+          if (MELODY[current]) {
+            playSoftNote(MELODY[current], 0.042, 2.2, 'triangle');
+          }
+
+          stepIndex = (stepIndex + 1) % totalSteps;
+        }
+
+        function updateIcons() {
+          const active = isPlaying && !isMuted && audioCtx && audioCtx.state === 'running';
+          if (active) {
+            iconMusicOn.classList.remove('hidden');
+            iconMusicOff.classList.add('hidden');
+          } else {
+            iconMusicOn.classList.add('hidden');
+            iconMusicOff.classList.remove('hidden');
+          }
+        }
+
+        function start() {
+          initAudio();
+          if (!audioCtx) return;
+
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().then(() => {
+              if (!isMuted) {
+                masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+                masterGain.gain.linearRampToValueAtTime(0.55, audioCtx.currentTime + 0.8);
+              }
+              updateIcons();
+            }).catch(() => {});
+          } else if (!isMuted) {
+            masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+            masterGain.gain.linearRampToValueAtTime(0.55, audioCtx.currentTime + 0.8);
+          }
+
+          if (!isPlaying) {
+            isPlaying = true;
+            scheduleStep();
+            schedulerTimer = setInterval(scheduleStep, STEP_MS);
+          }
+          updateIcons();
+        }
+
+        function toggleMute() {
+          userHasInteracted = true;
+          if (!audioCtx) {
+            isMuted = false;
+            start();
+            return;
+          }
+
+          if (audioCtx.state === 'suspended') {
+            isMuted = false;
+            start();
+            return;
+          }
+
+          isMuted = !isMuted;
+          const now = audioCtx.currentTime;
+          masterGain.gain.cancelScheduledValues(now);
+          if (isMuted) {
+            masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.25);
+          } else {
+            masterGain.gain.linearRampToValueAtTime(0.55, now + 0.5);
+            if (!isPlaying) {
+              isPlaying = true;
+              scheduleStep();
+              schedulerTimer = setInterval(scheduleStep, STEP_MS);
+            }
+          }
+          updateIcons();
+        }
+
+        function handleFirstInteraction() {
+          if (userHasInteracted) return;
+          userHasInteracted = true;
+          if (!isMuted) {
+            start();
+          }
+        }
+
+        // Attempt autoplay gracefully
+        try {
+          start();
+        } catch (e) {
+          // Will start automatically on first user gesture
+        }
+
+        return { toggleMute, handleFirstInteraction };
+      })();
+
+      musicToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        romanticMusic.toggleMute();
+      });
+
+      window.addEventListener('pointerdown', () => romanticMusic.handleFirstInteraction(), { once: true });
+      window.addEventListener('touchstart', () => romanticMusic.handleFirstInteraction(), { once: true, passive: true });
+      window.addEventListener('keydown', () => romanticMusic.handleFirstInteraction(), { once: true });
+
+      // Animation State (heart orbit speed & cloud wind speed set to MAX)
+      const state = {
+        width: window.innerWidth,
+        height: window.innerHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+        paused: false,
+        orbitSpeed: 2.5,
+        windSpeed: 3,
+        showSparkles: true,
+        time: 0,
+        lastTimestamp: 0,
+        cloudScale: 1
+      };
+
+      // Resize Handler with high-DPI scaling
+      function resize() {
+        state.width = window.innerWidth;
+        state.height = window.innerHeight;
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(state.width * state.dpr);
+        canvas.height = Math.floor(state.height * state.dpr);
+        canvas.style.width = state.width + 'px';
+        canvas.style.height = state.height + 'px';
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+
+        // Compute responsive scale for the central word cloud
+        const baseW = 920;
+        const baseH = 560;
+        state.cloudScale = Math.min(
+          (state.width * 0.88) / baseW,
+          (state.height * 0.82) / baseH,
+          1.22
+        );
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // -----------------------------------------------------------------------
+      // COLOR PALETTES
+      // -----------------------------------------------------------------------
+      const HEART_PALETTES = [
+        { name: 'pink',     light: '#ff9ec2', mid: '#f4518c', dark: '#c01d5c', glow: 'rgba(244, 81, 140, 0.45)' },
+        { name: 'coral',    light: '#ffbaa0', mid: '#f46d57', dark: '#b83222', glow: 'rgba(244, 109, 87, 0.45)' },
+        { name: 'gold',     light: '#fff09e', mid: '#f7c43e', dark: '#b87c0c', glow: 'rgba(247, 196, 62, 0.45)' },
+        { name: 'lavender', light: '#dfc2ff', mid: '#a76ce8', dark: '#6230a3', glow: 'rgba(167, 108, 232, 0.45)' },
+        { name: 'teal',     light: '#9ef2eb', mid: '#38bcb4', dark: '#147370', glow: 'rgba(56, 188, 180, 0.45)' },
+        { name: 'peach',    light: '#ffd4b5', mid: '#ff9466', dark: '#bf4c22', glow: 'rgba(255, 148, 102, 0.45)' }
+      ];
+
+      // Central word cloud definition (relative coordinates inside central cloud space)
+      // All synonyms properly spelled
+      const WORDS = [
+        // Top crown
+        { text: 'GORGEOUS',       x: 0,    y: -178, size: 28, color: '#d84b82', weight: 800, phase: 0.2 },
+        { text: 'STUNNING',       x: 0,    y: -140, size: 34, color: '#cf932a', weight: 800, phase: 1.1 },
+        { text: 'LOVELY',         x: -165, y: -135, size: 29, color: '#e26a5a', weight: 800, phase: 0.7 },
+        { text: 'PRETTY',         x: 165,  y: -135, size: 26, color: '#d64c82', weight: 800, phase: 2.3 },
+        { text: 'RADIANT',        x: 0,    y: -99,  size: 32, color: '#db407d', weight: 800, phase: 1.9 },
+        { text: 'EXQUISITE',      x: -185, y: -96,  size: 27, color: '#db5b48', weight: 800, phase: 3.1 },
+        { text: 'CHARMING',       x: 185,  y: -96,  size: 26, color: '#2b959a', weight: 800, phase: 0.4 },
+        { text: 'BREATHTAKING',   x: 0,    y: -64,  size: 24, color: '#d96953', weight: 800, phase: 2.7 },
+        { text: 'CAPTIVATING',    x: -195, y: -62,  size: 22, color: '#2e8896', weight: 800, phase: 1.5 },
+        { text: 'ALLURING',       x: 185,  y: -62,  size: 24, color: '#de5b6b', weight: 800, phase: 0.9 },
+
+        // Left flank
+        { text: 'ATTRACTIVE',     x: -245, y: -26,  size: 24, color: '#d9457d', weight: 800, phase: 2.1 },
+        { text: 'MAGNIFICENT',    x: -262, y: 12,   size: 22, color: '#2b8b90', weight: 800, phase: 0.5 },
+        { text: 'SPLENDID',       x: -275, y: 48,   size: 25, color: '#cb8e26', weight: 800, phase: 1.8 },
+        { text: 'RAVISHING',      x: -268, y: 84,   size: 24, color: '#2a8f94', weight: 800, phase: 3.4 },
+        { text: 'CHARM',          x: -310, y: 118,  size: 15, color: '#d64c82', weight: 800, phase: 0.6 },
+        { text: 'FAIR',           x: -306, y: 136,  size: 16, color: '#6b53a6', weight: 800, phase: 2.9 },
+
+        // Right flank
+        { text: 'GRACEFUL',       x: 252,  y: -24,  size: 23, color: '#2a8796', weight: 800, phase: 1.4 },
+        { text: 'ANGELIC',        x: 268,  y: 14,   size: 26, color: '#d84582', weight: 800, phase: 2.6 },
+        { text: 'DELIGHTFUL',     x: 274,  y: 50,   size: 23, color: '#c78c28', weight: 800, phase: 0.3 },
+        { text: 'GLORIOUS',       x: 266,  y: 86,   size: 27, color: '#d29329', weight: 800, phase: 1.7 },
+        { text: 'WONDROUS',       x: 276,  y: 122,  size: 16, color: '#2e8896', weight: 800, phase: 3.0 },
+        { text: 'GRACE',          x: 270,  y: 140,  size: 17, color: '#8459b0', weight: 800, phase: 0.8 },
+
+        // Bottom base
+        { text: 'DAZZLING',       x: -200, y: 124,  size: 27, color: '#cb8f24', weight: 800, phase: 1.2 },
+        { text: 'MESMERIZING',    x: 0,    y: 124,  size: 27, color: '#2b959a', weight: 800, phase: 2.4 },
+        { text: 'SUBLIME',        x: 178,  y: 124,  size: 26, color: '#cf8e29', weight: 800, phase: 0.1 },
+        { text: 'BEAUTEOUS',      x: -165, y: 160,  size: 22, color: '#586eb0', weight: 800, phase: 1.6 },
+        { text: 'LOVELINESS',     x: 0,    y: 160,  size: 28, color: '#db6272', weight: 800, phase: 2.8 },
+        { text: 'ELEGANCE',       x: 175,  y: 160,  size: 25, color: '#8b62b8', weight: 800, phase: 0.4 },
+        { text: 'RADIANCE',       x: -148, y: 194,  size: 23, color: '#d28f27', weight: 800, phase: 3.2 },
+        { text: 'GLAMOUR',        x: 0,    y: 196,  size: 27, color: '#cb8e26', weight: 800, phase: 1.3 },
+        { text: 'SPLENDOR',       x: 158,  y: 194,  size: 21, color: '#2a9396', weight: 800, phase: 2.2 },
+        { text: 'PRETTINESS',     x: -125, y: 222,  size: 16, color: '#d95488', weight: 800, phase: 0.9 },
+        { text: 'ATTRACTIVENESS', x: 0,    y: 226,  size: 16, color: '#b88c34', weight: 800, phase: 1.9 },
+        { text: 'APPEAL',         x: 128,  y: 222,  size: 17, color: '#db5872', weight: 800, phase: 2.5 }
+      ];
+
+      // -----------------------------------------------------------------------
+      // PROCEDURAL PARALLAX CLOUDS
+      // -----------------------------------------------------------------------
+      function createCloudPuffs(count, width, height) {
+        const puffs = [];
+        for (let i = 0; i < count; i++) {
+          const t = count === 1 ? 0.5 : i / (count - 1);
+          const arch = Math.sin(t * Math.PI); // taller in center
+          puffs.push({
+            ox: (t - 0.5) * width + (Math.random() - 0.5) * (width * 0.14),
+            oy: -arch * height * 0.48 + (Math.random() - 0.5) * (height * 0.14),
+            r: height * (0.42 + arch * 0.42 + Math.random() * 0.15)
+          });
+        }
+        // Add a flatter base row of puffs
+        for (let i = 0; i < Math.max(2, count - 1); i++) {
+          const t = i / Math.max(1, count - 2);
+          puffs.push({
+            ox: (t - 0.5) * width * 0.85,
+            oy: height * 0.12 + (Math.random() - 0.5) * 8,
+            r: height * (0.36 + Math.random() * 0.12)
+          });
+        }
+        return puffs;
+      }
+
+      const backgroundClouds = [];
+      // 3 depth layers: 0 = far, 1 = mid, 2 = near
+      const layerConfigs = [
+        { count: 5, speed: 9,  scaleMin: 0.65, scaleMax: 0.95, yMin: 0.08, yMax: 0.48, alpha: 0.72 },
+        { count: 4, speed: 18, scaleMin: 0.95, scaleMax: 1.35, yMin: 0.18, yMax: 0.78, alpha: 0.86 },
+        { count: 4, speed: 29, scaleMin: 1.15, scaleMax: 1.65, yMin: 0.62, yMax: 0.94, alpha: 0.92 }
+      ];
+
+      layerConfigs.forEach((cfg, layerIdx) => {
+        for (let i = 0; i < cfg.count; i++) {
+          const baseW = 190 + Math.random() * 140;
+          const baseH = 70 + Math.random() * 35;
+          const sc = cfg.scaleMin + Math.random() * (cfg.scaleMax - cfg.scaleMin);
+          backgroundClouds.push({
+            layer: layerIdx,
+            x: Math.random() * (state.width + 600) - 300,
+            yRatio: cfg.yMin + Math.random() * (cfg.yMax - cfg.yMin),
+            w: baseW * sc,
+            h: baseH * sc,
+            speed: cfg.speed * (0.8 + Math.random() * 0.4),
+            alpha: cfg.alpha,
+            puffs: createCloudPuffs(5 + Math.floor(Math.random() * 3), baseW * sc, baseH * sc)
+          });
+        }
+      });
+
+      // -----------------------------------------------------------------------
+      // REVOLVING 3D-STYLE HEARTS
+      // -----------------------------------------------------------------------
+      const orbitingHearts = [];
+      const ORBIT_COUNT = 22;
+      for (let i = 0; i < ORBIT_COUNT; i++) {
+        const ring = i % 3;
+        const baseAngle = (i / ORBIT_COUNT) * Math.PI * 2 + (ring * 0.35);
+        orbitingHearts.push({
+          angle: baseAngle,
+          speed: (0.28 + ring * 0.08) * (ring === 1 ? 0.85 : 1),
+          rx: 385 + ring * 68 + (Math.random() - 0.5) * 35,
+          ry: 155 + ring * 38 + (Math.random() - 0.5) * 20,
+          tilt: -0.22 + ring * 0.24, // 3D orbital plane tilt
+          size: 16 + Math.random() * 18,
+          palette: HEART_PALETTES[i % HEART_PALETTES.length],
+          bobOffset: Math.random() * Math.PI * 2,
+          wobbleAmp: 0.08 + Math.random() * 0.1
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // AMBIENT SKY SPARKLES
+      // -----------------------------------------------------------------------
+      const sparkles = [];
+      for (let i = 0; i < 65; i++) {
+        sparkles.push({
+          x: Math.random(),
+          y: Math.random(),
+          size: 2 + Math.random() * 5.5,
+          speedX: (Math.random() - 0.35) * 0.012,
+          speedY: -0.004 - Math.random() * 0.012,
+          phase: Math.random() * Math.PI * 2,
+          twinkleSpeed: 1.5 + Math.random() * 2.5,
+          color: Math.random() > 0.3 ? '#fff9d6' : '#ffe3ef'
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // INTERACTIVE BURST PARTICLES (Click anywhere)
+      // -----------------------------------------------------------------------
+      const burstParticles = [];
+      function spawnBurst(x, y) {
+        const count = 14;
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const speed = 1.6 + Math.random() * 3.8;
+          const isHeart = Math.random() > 0.38;
+          burstParticles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.5,
+            life: 1,
+            decay: 0.012 + Math.random() * 0.012,
+            size: isHeart ? 7 + Math.random() * 10 : 3 + Math.random() * 5,
+            isHeart,
+            palette: HEART_PALETTES[Math.floor(Math.random() * HEART_PALETTES.length)],
+            rot: (Math.random() - 0.5) * 0.5,
+            vRot: (Math.random() - 0.5) * 0.06
+          });
+        }
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        spawnBurst(e.clientX - rect.left, e.clientY - rect.top);
+      });
+
+      // -----------------------------------------------------------------------
+      // DRAWING HELPERS
+      // -----------------------------------------------------------------------
+      function drawSky() {
+        const grad = ctx.createLinearGradient(0, 0, 0, state.height);
+        grad.addColorStop(0, '#2a85df');
+        grad.addColorStop(0.35, '#59b0f2');
+        grad.addColorStop(0.72, '#9cd4fa');
+        grad.addColorStop(1, '#e8f5ff');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, state.width, state.height);
+
+        // Warm horizon sun tint
+        const horiz = ctx.createRadialGradient(
+          state.width * 0.08, state.height * 0.04, 10,
+          state.width * 0.15, state.height * 0.15, Math.max(state.width, state.height) * 0.85
+        );
+        horiz.addColorStop(0, 'rgba(255, 252, 224, 0.72)');
+        horiz.addColorStop(0.28, 'rgba(255, 244, 198, 0.25)');
+        horiz.addColorStop(1, 'rgba(255, 244, 198, 0)');
+        ctx.fillStyle = horiz;
+        ctx.fillRect(0, 0, state.width, state.height);
+      }
+
+      function drawSunAndRays(t) {
+        const sunX = state.width * 0.06;
+        const sunY = state.height * 0.05;
+        const maxR = Math.max(state.width, state.height) * 1.15;
+
+        ctx.save();
+        ctx.translate(sunX, sunY);
+
+        // Rotating crepuscular sunbeams (god rays)
+        const rayCount = 14;
+        ctx.save();
+        ctx.rotate(t * 0.025);
+        for (let i = 0; i < rayCount; i++) {
+          const angle = (i / rayCount) * Math.PI * 2;
+          const spread = 0.055 + Math.sin(t * 0.4 + i * 1.7) * 0.015;
+          const alpha = 0.07 + 0.045 * Math.sin(t * 0.7 + i * 2.1);
+
+          const rayGrad = ctx.createRadialGradient(0, 0, 20, 0, 0, maxR);
+          rayGrad.addColorStop(0, `rgba(255, 250, 220, ${alpha * 1.8})`);
+          rayGrad.addColorStop(0.4, `rgba(255, 246, 200, ${alpha * 0.7})`);
+          rayGrad.addColorStop(1, 'rgba(255, 246, 200, 0)');
+
+          ctx.fillStyle = rayGrad;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, maxR, angle - spread, angle + spread);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Pulsing outer bloom
+        const pulse = 1 + Math.sin(t * 1.1) * 0.06;
+        const bloom = ctx.createRadialGradient(0, 0, 10, 0, 0, 240 * pulse);
+        bloom.addColorStop(0, 'rgba(255, 255, 245, 0.98)');
+        bloom.addColorStop(0.22, 'rgba(255, 247, 204, 0.75)');
+        bloom.addColorStop(0.55, 'rgba(255, 238, 175, 0.25)');
+        bloom.addColorStop(1, 'rgba(255, 238, 175, 0)');
+        ctx.fillStyle = bloom;
+        ctx.beginPath();
+        ctx.arc(0, 0, 240 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawRealisticCloud(cloud) {
+        const y = cloud.yRatio * state.height;
+        ctx.save();
+        ctx.globalAlpha = cloud.alpha;
+
+        // Soft blue-gray underside shadow layer
+        cloud.puffs.forEach((p) => {
+          const px = cloud.x + p.ox;
+          const py = y + p.oy + p.r * 0.16;
+          const g = ctx.createRadialGradient(px, py, p.r * 0.1, px, py, p.r * 1.05);
+          g.addColorStop(0, 'rgba(182, 208, 232, 0.58)');
+          g.addColorStop(0.7, 'rgba(182, 208, 232, 0.18)');
+          g.addColorStop(1, 'rgba(182, 208, 232, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(px, py, p.r * 1.05, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Warm sunlit ivory top puffs
+        cloud.puffs.forEach((p) => {
+          const px = cloud.x + p.ox;
+          const py = y + p.oy;
+          const g = ctx.createRadialGradient(
+            px - p.r * 0.2, py - p.r * 0.26, p.r * 0.08,
+            px, py, p.r
+          );
+          g.addColorStop(0, 'rgba(255, 254, 247, 0.96)');
+          g.addColorStop(0.58, 'rgba(244, 249, 255, 0.82)');
+          g.addColorStop(1, 'rgba(232, 243, 255, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(px, py, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.restore();
+      }
+
+      // Draw a glossy 3D-style heart
+      function drawGlossyHeart(x, y, size, palette, rotation, alpha = 1) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rotation);
+        ctx.globalAlpha = alpha;
+
+        // Subtle outer glow
+        ctx.shadowColor = palette.glow;
+        ctx.shadowBlur = size * 0.55;
+        ctx.shadowOffsetY = size * 0.12;
+
+        // Heart path centered at (0, 0)
+        const s = size * 0.52;
+        function heartPath() {
+          ctx.beginPath();
+          ctx.moveTo(0, s * 0.95);
+          ctx.bezierCurveTo(-s * 1.35, s * 0.15, -s * 1.45, -s * 1.1, 0, -s * 0.42);
+          ctx.bezierCurveTo(s * 1.45, -s * 1.1, s * 1.35, s * 0.15, 0, s * 0.95);
+          ctx.closePath();
+        }
+
+        // Main 3D radial gradient fill
+        const grad = ctx.createRadialGradient(-s * 0.32, -s * 0.35, s * 0.08, 0, 0, s * 1.5);
+        grad.addColorStop(0, palette.light);
+        grad.addColorStop(0.42, palette.mid);
+        grad.addColorStop(1, palette.dark);
+
+        heartPath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Turn off shadow for crisp inner specular details
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+
+        // Soft rim stroke
+        ctx.lineWidth = Math.max(1, size * 0.045);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+        ctx.stroke();
+
+        // Specular glossy highlight (top-left lobe)
+        ctx.save();
+        ctx.translate(-s * 0.42, -s * 0.32);
+        ctx.rotate(-0.55);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, s * 0.28, s * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Secondary tiny shine dot
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.beginPath();
+        ctx.arc(s * 0.35, -s * 0.38, s * 0.08, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // Draw a 4-point twinkling star sparkle
+      function drawSparkle(x, y, size, color, alpha) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = size * 1.4;
+
+        ctx.beginPath();
+        ctx.moveTo(0, -size);
+        ctx.quadraticCurveTo(size * 0.18, -size * 0.18, size, 0);
+        ctx.quadraticCurveTo(size * 0.18, size * 0.18, 0, size);
+        ctx.quadraticCurveTo(-size * 0.18, size * 0.18, -size, 0);
+        ctx.quadraticCurveTo(-size * 0.18, -size * 0.18, 0, -size);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw the main fluffy central cloud shape + "JASS" + Synonyms
+      function drawCentralWordCloud(cx, cy, scale, t) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+
+        // Fluffy cloud puff silhouette coordinates (scaled for generous word padding)
+        const mainPuffs = [
+          { x: 0,    y: -115, r: 168 },
+          { x: -165, y: -78,  r: 145 },
+          { x: 165,  y: -78,  r: 145 },
+          { x: -275, y: 20,   r: 138 },
+          { x: 275,  y: 20,   r: 138 },
+          { x: -215, y: 120,  r: 136 },
+          { x: 215,  y: 120,  r: 136 },
+          { x: 0,    y: 125,  r: 158 },
+          { x: 0,    y: 15,   r: 210 }
+        ];
+
+        // Soft drop shadow beneath the entire central cloud
+        ctx.save();
+        ctx.shadowColor = 'rgba(28, 92, 152, 0.24)';
+        ctx.shadowBlur = 45;
+        ctx.shadowOffsetY = 24;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        mainPuffs.forEach((p) => {
+          ctx.moveTo(p.x + p.r, p.y);
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        });
+        ctx.fill();
+        ctx.restore();
+
+        // Warm sunlit cloud body fill
+        const cloudGrad = ctx.createLinearGradient(0, -280, 0, 270);
+        cloudGrad.addColorStop(0, '#fffefb');
+        cloudGrad.addColorStop(0.55, '#ffffff');
+        cloudGrad.addColorStop(1, '#f0f7ff');
+        ctx.fillStyle = cloudGrad;
+        ctx.beginPath();
+        mainPuffs.forEach((p) => {
+          ctx.moveTo(p.x + p.r, p.y);
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        });
+        ctx.fill();
+
+        // Words (synonyms for beautiful & beauty)
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        WORDS.forEach((w) => {
+          const breathe = 1 + Math.sin(t * 1.45 + w.phase) * 0.025;
+          const alpha = 0.9 + Math.sin(t * 1.15 + w.phase * 1.3) * 0.1;
+          ctx.save();
+          ctx.translate(w.x, w.y);
+          ctx.scale(breathe, breathe);
+          ctx.globalAlpha = alpha;
+          ctx.font = `${w.weight} ${w.size}px 'Montserrat', sans-serif`;
+          ctx.fillStyle = w.color;
+          ctx.fillText(w.text, 0, 0);
+          ctx.restore();
+        });
+
+        // Hero Center Name: "JASS"
+        ctx.save();
+        const heroPulse = 1 + Math.sin(t * 1.2) * 0.018;
+        ctx.translate(0, 30);
+        ctx.scale(heroPulse, heroPulse);
+        ctx.font = `900 132px 'Montserrat', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Soft warm shadow behind JASS
+        ctx.save();
+        ctx.shadowColor = 'rgba(186, 65, 92, 0.34)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 9;
+
+        // Outer champagne-gold border
+        ctx.lineWidth = 14;
+        ctx.lineJoin = 'round';
+        const goldGrad = ctx.createLinearGradient(0, -65, 0, 65);
+        goldGrad.addColorStop(0, '#fff2ad');
+        goldGrad.addColorStop(0.5, '#d49a35');
+        goldGrad.addColorStop(1, '#a96e18');
+        ctx.strokeStyle = goldGrad;
+        ctx.strokeText('JASS', 0, 0);
+        ctx.restore();
+
+        // Glossy pink-to-coral gradient fill
+        const jassGrad = ctx.createLinearGradient(0, -65, 0, 65);
+        jassGrad.addColorStop(0, '#ffb0cc');
+        jassGrad.addColorStop(0.45, '#f26c9a');
+        jassGrad.addColorStop(1, '#df4878');
+        ctx.fillStyle = jassGrad;
+        ctx.fillText('JASS', 0, 0);
+
+        // Crisp inner white highlight rim
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.strokeText('JASS', 0, -2);
+
+        ctx.restore();
+
+        // Phrases anchored just above and just below the central cloud
+        drawCloudPhrase('you is love', 0, -326, t);
+        drawCloudPhrase('love is you', 0, 326, t + 1.4);
+
+        ctx.restore();
+      }
+
+      // Draw romantic cursive phrases hugging the top and bottom of the cloud
+      function drawCloudPhrase(text, x, y, phase) {
+        ctx.save();
+        const floatPulse = 1 + Math.sin(phase * 1.15) * 0.025;
+        ctx.translate(x, y);
+        ctx.scale(floatPulse, floatPulse);
+
+        ctx.font = `700 46px 'Dancing Script', cursive`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Warm outer blue-pink glow & soft shadow for crisp legibility over sky & hearts
+        ctx.shadowColor = 'rgba(21, 78, 138, 0.52)';
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 3;
+        ctx.fillStyle = '#fff8fa';
+        ctx.fillText(text, 0, 0);
+
+        // Second pass for luminous rose-white halo
+        ctx.shadowColor = 'rgba(255, 192, 219, 0.85)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 0;
+        ctx.fillText(text, 0, 0);
+
+        ctx.restore();
+      }
+
+      // -----------------------------------------------------------------------
+      // MAIN ANIMATION LOOP
+      // -----------------------------------------------------------------------
+      function animate(timestamp) {
+        if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+        const dt = Math.min((timestamp - state.lastTimestamp) / 1000, 0.05);
+        state.lastTimestamp = timestamp;
+
+        if (!state.paused) {
+          state.time += dt;
+        }
+        const t = state.time;
+
+        // 1. Sky & Sun
+        drawSky();
+        drawSunAndRays(t);
+
+        // 2. Ambient background sparkles
+        if (state.showSparkles) {
+          sparkles.forEach((sp) => {
+            if (!state.paused) {
+              sp.x += sp.speedX * dt * (0.6 + state.windSpeed * 0.4);
+              sp.y += sp.speedY * dt;
+              if (sp.y < -0.02) { sp.y = 1.02; sp.x = Math.random(); }
+              if (sp.x > 1.02) sp.x = -0.02;
+              if (sp.x < -0.02) sp.x = 1.02;
+            }
+            const twinkle = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * sp.twinkleSpeed + sp.phase), 2);
+            drawSparkle(sp.x * state.width, sp.y * state.height, sp.size, sp.color, twinkle);
+          });
+        }
+
+        // 3. Far & Mid Parallax Clouds
+        backgroundClouds.forEach((cloud) => {
+          if (!state.paused) {
+            cloud.x += cloud.speed * state.windSpeed * dt;
+            if (cloud.x - cloud.w > state.width + 120) {
+              cloud.x = -cloud.w - 100;
+            }
+          }
+          if (cloud.layer < 2) {
+            drawRealisticCloud(cloud);
+          }
+        });
+
+        // 4. Compute central cloud floating position
+        const cx = state.width * 0.5;
+        const cy = state.height * 0.48 + Math.sin(t * 0.85) * (9 * state.cloudScale);
+
+        // 5. Update 3D-orbiting hearts & split into behind / front layers
+        const backHearts = [];
+        const frontHearts = [];
+
+        orbitingHearts.forEach((h) => {
+          if (!state.paused) {
+            h.angle += h.speed * state.orbitSpeed * dt;
+          }
+          const cosA = Math.cos(h.angle);
+          const sinA = Math.sin(h.angle);
+
+          // 3D elliptical position with tilted orbital plane
+          const rawX = cosA * h.rx;
+          const rawY = sinA * h.ry;
+          const tiltedX = rawX * Math.cos(h.tilt) - rawY * Math.sin(h.tilt);
+          const tiltedY = rawX * Math.sin(h.tilt) + rawY * Math.cos(h.tilt);
+
+          // Depth value: -1 (far behind cloud) to +1 (close in front)
+          const depth = sinA;
+          const depthScale = 0.62 + (depth + 1) * 0.34;
+          const alpha = 0.65 + (depth + 1) * 0.175;
+          const rot = Math.sin(t * 1.4 + h.bobOffset) * h.wobbleAmp + tiltedX * 0.0005;
+
+          const renderObj = {
+            x: cx + tiltedX * state.cloudScale,
+            y: cy + tiltedY * state.cloudScale + Math.sin(t * 1.6 + h.bobOffset) * 5,
+            size: h.size * depthScale * state.cloudScale,
+            palette: h.palette,
+            rot,
+            alpha,
+            depth
+          };
+
+          if (depth < 0) {
+            backHearts.push(renderObj);
+          } else {
+            frontHearts.push(renderObj);
+          }
+        });
+
+        // Sort back-to-front inside each layer
+        backHearts.sort((a, b) => a.depth - b.depth);
+        frontHearts.sort((a, b) => a.depth - b.depth);
+
+        // Draw hearts BEHIND the central cloud
+        backHearts.forEach((h) => {
+          drawGlossyHeart(h.x, h.y, h.size, h.palette, h.rot, h.alpha);
+        });
+
+        // 6. Central Word Cloud ("JASS")
+        drawCentralWordCloud(cx, cy, state.cloudScale, t);
+
+        // 7. Draw hearts IN FRONT of the central cloud
+        frontHearts.forEach((h) => {
+          drawGlossyHeart(h.x, h.y, h.size, h.palette, h.rot, h.alpha);
+        });
+
+        // 8. Near-foreground drifting clouds along the bottom
+        backgroundClouds.forEach((cloud) => {
+          if (cloud.layer === 2) {
+            drawRealisticCloud(cloud);
+          }
+        });
+
+        // 9. Interactive click burst particles
+        for (let i = burstParticles.length - 1; i >= 0; i--) {
+          const p = burstParticles[i];
+          if (!state.paused) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.05; // gentle gravity
+            p.rot += p.vRot;
+            p.life -= p.decay;
+          }
+          if (p.life <= 0) {
+            burstParticles.splice(i, 1);
+            continue;
+          }
+          if (p.isHeart) {
+            drawGlossyHeart(p.x, p.y, p.size * (0.6 + p.life * 0.6), p.palette, p.rot, p.life);
+          } else {
+            drawSparkle(p.x, p.y, p.size * p.life, '#fff9d1', p.life);
+          }
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      window.onload = function () {
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
