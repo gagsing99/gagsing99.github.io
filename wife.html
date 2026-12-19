@@ -1,0 +1,623 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Official Wife Review: Jass</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Romantic & Modern Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Custom Fonts & Base Styling */
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            background: linear-gradient(135deg, #1b0a1a 0%, #3d142c 45%, #5e1d36 80%, #2b0f21 100%);
+            min-height: 100vh;
+            color: #fff5f7;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-script {
+            font-family: 'Great Vibes', cursive;
+        }
+
+        .font-serif-title {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Full-screen background canvas */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: auto;
+        }
+
+        /* Glassmorphism Card */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 215, 224, 0.25);
+            box-shadow: 
+                0 25px 50px -12px rgba(15, 3, 12, 0.65),
+                inset 0 1px 1px rgba(255, 255, 255, 0.3);
+        }
+
+        /* Soft quote box inside card */
+        .quote-box {
+            background: linear-gradient(145deg, rgba(255, 192, 203, 0.08), rgba(212, 175, 55, 0.06));
+            border: 1px solid rgba(255, 215, 224, 0.18);
+            box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Row hover glow */
+        .rating-row {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 215, 224, 0.1);
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            opacity: 0;
+            transform: translateY(14px);
+            animation: fadeInUp 0.7s ease forwards;
+        }
+
+        .rating-row:hover {
+            background: rgba(255, 192, 203, 0.12);
+            border-color: rgba(255, 215, 224, 0.35);
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: 0 8px 20px rgba(255, 105, 180, 0.15);
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            15% { transform: scale(1.22); }
+            30% { transform: scale(1); }
+            45% { transform: scale(1.16); }
+            60% { transform: scale(1); }
+        }
+
+        @keyframes starTwinkle {
+            0%, 100% { 
+                transform: scale(1) rotate(0deg); 
+                filter: drop-shadow(0 0 4px rgba(255, 215, 100, 0.6));
+            }
+            50% { 
+                transform: scale(1.18) rotate(8deg); 
+                filter: drop-shadow(0 0 10px rgba(255, 215, 100, 0.95));
+            }
+        }
+
+        @keyframes shimmerText {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+
+        .shimmer-gold {
+            background: linear-gradient(90deg, #fce7f3 0%, #fde68a 35%, #f9a8d4 65%, #fce7f3 100%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shimmerText 6s linear infinite;
+        }
+
+        .icon-heart {
+            display: inline-flex;
+            animation: heartbeat 2.2s ease-in-out infinite;
+            filter: drop-shadow(0 0 6px rgba(255, 77, 136, 0.75));
+        }
+
+        .icon-star {
+            display: inline-flex;
+            animation: starTwinkle 2.8s ease-in-out infinite;
+        }
+
+        /* Stagger icon animations */
+        .delay-1 { animation-delay: 0.15s; }
+        .delay-2 { animation-delay: 0.3s; }
+        .delay-3 { animation-delay: 0.45s; }
+        .delay-4 { animation-delay: 0.6s; }
+        .delay-5 { animation-delay: 0.75s; }
+
+        /* Send More Love Button */
+        .love-btn {
+            background: linear-gradient(135deg, #e11d48 0%, #be185d 50%, #9d174d 100%);
+            box-shadow: 
+                0 10px 25px -5px rgba(225, 29, 72, 0.5),
+                inset 0 1px 1px rgba(255, 255, 255, 0.4);
+            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .love-btn:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 
+                0 14px 30px -5px rgba(225, 29, 72, 0.65),
+                inset 0 1px 2px rgba(255, 255, 255, 0.55);
+        }
+
+        .love-btn:active {
+            transform: translateY(1px) scale(0.97);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4 sm:p-6 md:p-10 relative">
+
+    <!-- Full-screen Interactive Background Canvas -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Main Centered Content Container -->
+    <main class="relative z-10 w-full max-w-xl mx-auto my-auto pointer-events-none">
+        <!-- Glassmorphism Review Card (re-enable pointer events on card) -->
+        <div class="glass-card rounded-3xl p-6 sm:p-8 md:p-10 pointer-events-auto transition-all duration-500">
+            
+            <!-- Header Section -->
+            <div class="text-center mb-7">
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-rose-200/25 text-xs tracking-widest uppercase text-rose-100/90 mb-3 shadow-inner">
+                    <span class="text-amber-300">✦</span>
+                    <span>Official Wife Review</span>
+                    <span class="text-amber-300">✦</span>
+                </div>
+                
+                <h1 class="font-script text-6xl sm:text-7xl shimmer-gold leading-tight drop-shadow-md">
+                    Jass
+                </h1>
+                
+                <!-- Overall 5/5 Badge -->
+                <div class="mt-2 flex flex-col items-center justify-center">
+                    <div class="flex items-center gap-1.5 mb-1" aria-label="5 out of 5 stars and hearts">
+                        <span class="icon-star text-amber-300 text-xl sm:text-2xl">★</span>
+                        <span class="icon-heart text-rose-400 text-xl sm:text-2xl delay-1">♥</span>
+                        <span class="icon-star text-amber-300 text-2xl sm:text-3xl delay-2">★</span>
+                        <span class="icon-heart text-rose-400 text-xl sm:text-2xl delay-3">♥</span>
+                        <span class="icon-star text-amber-300 text-xl sm:text-2xl delay-4">★</span>
+                    </div>
+                    <p class="font-serif-title italic text-rose-100/90 text-sm sm:text-base tracking-wide">
+                        Overall Rating: <span class="font-bold text-amber-200 not-italic">5 / 5</span> &mdash; Perfection
+                    </p>
+                </div>
+            </div>
+
+            <!-- 5 Review Categories List -->
+            <div class="space-y-3 mb-7" id="categories-list">
+                <!-- Category 1: Beauty -->
+                <div class="rating-row rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3" style="animation-delay: 0.1s;">
+                    <div class="flex items-center gap-3">
+                        <span class="w-7 h-7 rounded-full bg-rose-400/20 border border-rose-300/30 flex items-center justify-center text-xs font-semibold text-rose-100">1</span>
+                        <span class="font-serif-title text-base sm:text-lg text-rose-50 tracking-wide">Beauty</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-1 text-base sm:text-lg">
+                            <span class="icon-star text-amber-300">★</span>
+                            <span class="icon-heart text-rose-400 delay-1">♥</span>
+                            <span class="icon-star text-amber-300 delay-2">★</span>
+                            <span class="icon-heart text-rose-400 delay-3">♥</span>
+                            <span class="icon-star text-amber-300 delay-4">★</span>
+                        </div>
+                        <span class="text-xs sm:text-sm font-semibold text-amber-200/95 min-w-[2.5rem] text-right">5/5</span>
+                    </div>
+                </div>
+
+                <!-- Category 2: Love -->
+                <div class="rating-row rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3" style="animation-delay: 0.22s;">
+                    <div class="flex items-center gap-3">
+                        <span class="w-7 h-7 rounded-full bg-rose-400/20 border border-rose-300/30 flex items-center justify-center text-xs font-semibold text-rose-100">2</span>
+                        <span class="font-serif-title text-base sm:text-lg text-rose-50 tracking-wide">Love</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-1 text-base sm:text-lg">
+                            <span class="icon-heart text-rose-400">♥</span>
+                            <span class="icon-heart text-rose-300 delay-1">♥</span>
+                            <span class="icon-star text-amber-300 delay-2">★</span>
+                            <span class="icon-heart text-rose-300 delay-3">♥</span>
+                            <span class="icon-heart text-rose-400 delay-4">♥</span>
+                        </div>
+                        <span class="text-xs sm:text-sm font-semibold text-amber-200/95 min-w-[2.5rem] text-right">5/5</span>
+                    </div>
+                </div>
+
+                <!-- Category 3: Hotness -->
+                <div class="rating-row rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3" style="animation-delay: 0.34s;">
+                    <div class="flex items-center gap-3">
+                        <span class="w-7 h-7 rounded-full bg-rose-400/20 border border-rose-300/30 flex items-center justify-center text-xs font-semibold text-rose-100">3</span>
+                        <span class="font-serif-title text-base sm:text-lg text-rose-50 tracking-wide">Hotness</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-1 text-base sm:text-lg">
+                            <span class="icon-star text-amber-300">★</span>
+                            <span class="icon-heart text-pink-400 delay-1">♥</span>
+                            <span class="icon-star text-amber-300 delay-2">★</span>
+                            <span class="icon-heart text-pink-400 delay-3">♥</span>
+                            <span class="icon-star text-amber-300 delay-4">★</span>
+                        </div>
+                        <span class="text-xs sm:text-sm font-semibold text-amber-200/95 min-w-[2.5rem] text-right">5/5</span>
+                    </div>
+                </div>
+
+                <!-- Category 4: Good heart -->
+                <div class="rating-row rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3" style="animation-delay: 0.46s;">
+                    <div class="flex items-center gap-3">
+                        <span class="w-7 h-7 rounded-full bg-rose-400/20 border border-rose-300/30 flex items-center justify-center text-xs font-semibold text-rose-100">4</span>
+                        <span class="font-serif-title text-base sm:text-lg text-rose-50 tracking-wide">Good heart</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-1 text-base sm:text-lg">
+                            <span class="icon-heart text-rose-400">♥</span>
+                            <span class="icon-star text-amber-300 delay-1">★</span>
+                            <span class="icon-heart text-rose-400 delay-2">♥</span>
+                            <span class="icon-star text-amber-300 delay-3">★</span>
+                            <span class="icon-heart text-rose-400 delay-4">♥</span>
+                        </div>
+                        <span class="text-xs sm:text-sm font-semibold text-amber-200/95 min-w-[2.5rem] text-right">5/5</span>
+                    </div>
+                </div>
+
+                <!-- Category 5: Sexyness -->
+                <div class="rating-row rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3" style="animation-delay: 0.58s;">
+                    <div class="flex items-center gap-3">
+                        <span class="w-7 h-7 rounded-full bg-rose-400/20 border border-rose-300/30 flex items-center justify-center text-xs font-semibold text-rose-100">5</span>
+                        <span class="font-serif-title text-base sm:text-lg text-rose-50 tracking-wide">Sexyness</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-1 text-base sm:text-lg">
+                            <span class="icon-heart text-rose-400">♥</span>
+                            <span class="icon-heart text-rose-400 delay-1">♥</span>
+                            <span class="icon-star text-amber-300 delay-2">★</span>
+                            <span class="icon-heart text-rose-400 delay-3">♥</span>
+                            <span class="icon-heart text-rose-400 delay-4">♥</span>
+                        </div>
+                        <span class="text-xs sm:text-sm font-semibold text-amber-200/95 min-w-[2.5rem] text-right">5/5</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Heartfelt Quote Box -->
+            <div class="quote-box rounded-2xl p-5 sm:p-6 relative mb-7">
+                <span class="font-serif-title text-5xl text-rose-300/30 absolute -top-3 left-3 leading-none select-none">&ldquo;</span>
+                <p class="font-serif-title italic text-rose-50/95 text-sm sm:text-base leading-relaxed text-center relative z-10 px-2">
+                    Jass is truly amazing, day or night. She has an awesome sense of humor, knows how to be naughty and nice at the exact same time, and is an incredible cook. She is the most beautiful woman in the world, and I am beyond lucky to have you in my life. Forever grateful for you!
+                </p>
+                <span class="font-serif-title text-5xl text-rose-300/30 absolute -bottom-6 right-3 leading-none select-none">&rdquo;</span>
+            </div>
+
+            <!-- Interactive Footer Button -->
+            <div class="flex flex-col items-center gap-2.5">
+                <button id="love-btn" type="button" class="love-btn rounded-full px-7 py-3 text-sm sm:text-base font-semibold text-white tracking-wide flex items-center gap-2.5 cursor-pointer border border-rose-200/30">
+                    <span>Send More Love</span>
+                    <span class="text-lg leading-none">♥</span>
+                </button>
+                <p class="text-xs text-rose-200/60 tracking-wide">
+                    Tap anywhere on the background for a burst of hearts &amp; stars
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        /**
+         * Romantic Full-Screen Canvas Animation
+         * Features: floating glowing hearts, twinkling stars, soft golden bokeh,
+         * and interactive click/tap particle bursts.
+         */
+        (function () {
+            const canvas = document.getElementById('bg-canvas');
+            const ctx = canvas.getContext('2d');
+            const loveBtn = document.getElementById('love-btn');
+
+            let width = 0;
+            let height = 0;
+            let animationId = null;
+
+            // Particle collections
+            const stars = [];
+            const bokeh = [];
+            const floatingHearts = [];
+            const burstParticles = [];
+
+            // Resize canvas dynamically to fit viewport sharply (DPR aware)
+            function resizeCanvas() {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                canvas.style.width = `${width}px`;
+                canvas.style.height = `${height}px`;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            // Utility: random float in range
+            function rand(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            // Draw a smooth vector heart centered at (x, y)
+            function drawHeart(x, y, size, color, alpha, rotation = 0, glow = 0) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(rotation);
+                ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+                if (glow > 0) {
+                    ctx.shadowColor = color;
+                    ctx.shadowBlur = glow;
+                }
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                const topCurveHeight = size * 0.3;
+                ctx.moveTo(0, topCurveHeight);
+                // Left lobe
+                ctx.bezierCurveTo(
+                    0, 0,
+                    -size, 0,
+                    -size, topCurveHeight
+                );
+                ctx.bezierCurveTo(
+                    -size, (size + topCurveHeight) / 2,
+                    0, (size + topCurveHeight) / 1.15,
+                    0, size * 1.15
+                );
+                // Right lobe
+                ctx.bezierCurveTo(
+                    0, (size + topCurveHeight) / 1.15,
+                    size, (size + topCurveHeight) / 2,
+                    size, topCurveHeight
+                );
+                ctx.bezierCurveTo(
+                    size, 0,
+                    0, 0,
+                    0, topCurveHeight
+                );
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Draw a 4-point sparkling star
+            function drawStar(x, y, size, color, alpha, rotation = 0, glow = 8) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(rotation);
+                ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+                ctx.shadowColor = color;
+                ctx.shadowBlur = glow;
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                for (let i = 0; i < 4; i++) {
+                    const angle = (i * Math.PI) / 2;
+                    ctx.lineTo(Math.cos(angle) * size, Math.sin(angle) * size);
+                    const innerAngle = angle + Math.PI / 4;
+                    ctx.lineTo(Math.cos(innerAngle) * (size * 0.28), Math.sin(innerAngle) * (size * 0.28));
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Initialize ambient background layers
+            function initScene() {
+                stars.length = 0;
+                bokeh.length = 0;
+                floatingHearts.length = 0;
+
+                const starCount = Math.min(110, Math.floor((width * height) / 12000));
+                for (let i = 0; i < starCount; i++) {
+                    stars.push({
+                        x: rand(0, width),
+                        y: rand(0, height),
+                        radius: rand(0.8, 2.4),
+                        phase: rand(0, Math.PI * 2),
+                        speed: rand(0.015, 0.045),
+                        color: Math.random() > 0.3 ? '#fff7d6' : '#ffd1dc'
+                    });
+                }
+
+                const bokehCount = Math.min(22, Math.floor((width * height) / 45000));
+                const bokehColors = [
+                    'rgba(255, 215, 130, 0.12)', // Soft gold
+                    'rgba(244, 114, 182, 0.12)', // Rose pink
+                    'rgba(251, 207, 232, 0.10)', // Blush
+                    'rgba(253, 230, 138, 0.09)'  // Champagne
+                ];
+                for (let i = 0; i < bokehCount; i++) {
+                    bokeh.push({
+                        x: rand(0, width),
+                        y: rand(0, height),
+                        radius: rand(40, 130),
+                        vx: rand(-0.2, 0.2),
+                        vy: rand(-0.25, -0.05),
+                        color: bokehColors[Math.floor(Math.random() * bokehColors.length)]
+                    });
+                }
+
+                const heartCount = Math.min(28, Math.floor(width / 48) + 12);
+                for (let i = 0; i < heartCount; i++) {
+                    floatingHearts.push(createFloatingHeart(true));
+                }
+            }
+
+            // Create a single ambient floating heart
+            function createFloatingHeart(randomY = false) {
+                const colors = ['#ff6b9d', '#ff8fb1', '#f472b6', '#fda4af', '#fbbf24'];
+                return {
+                    x: rand(0, width),
+                    y: randomY ? rand(0, height) : height + rand(20, 80),
+                    size: rand(7, 17),
+                    vy: rand(0.35, 1.05),
+                    swayAmp: rand(0.4, 1.2),
+                    swayFreq: rand(0.01, 0.025),
+                    phase: rand(0, Math.PI * 2),
+                    alpha: rand(0.25, 0.65),
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: rand(-0.25, 0.25)
+                };
+            }
+
+            // Trigger an interactive burst of hearts & sparkling stars
+            function spawnBurst(originX, originY, count = 28) {
+                const colors = ['#ff4d88', '#ff8fb1', '#fde68a', '#fb7185', '#ffffff', '#f9a8d4'];
+                for (let i = 0; i < count; i++) {
+                    const angle = rand(0, Math.PI * 2);
+                    const speed = rand(1.8, 6.2);
+                    const isHeart = Math.random() > 0.35;
+                    burstParticles.push({
+                        x: originX,
+                        y: originY,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - rand(0.8, 2.2),
+                        gravity: 0.075,
+                        drag: 0.985,
+                        size: isHeart ? rand(6, 14) : rand(5, 12),
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        alpha: 1,
+                        decay: rand(0.012, 0.022),
+                        rotation: rand(0, Math.PI * 2),
+                        vRot: rand(-0.08, 0.08),
+                        type: isHeart ? 'heart' : 'star'
+                    });
+                }
+            }
+
+            // Main render loop
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+
+                // 1. Soft rose-gold / deep-plum atmospheric gradient backdrop
+                const bgGrad = ctx.createRadialGradient(
+                    width * 0.5, height * 0.35, 20,
+                    width * 0.5, height * 0.5, Math.max(width, height) * 0.85
+                );
+                bgGrad.addColorStop(0, '#5a1e38');
+                bgGrad.addColorStop(0.5, '#331127');
+                bgGrad.addColorStop(1, '#160715');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, width, height);
+
+                // 2. Soft golden bokeh orbs
+                for (let i = 0; i < bokeh.length; i++) {
+                    const b = bokeh[i];
+                    b.x += b.vx;
+                    b.y += b.vy;
+                    if (b.y + b.radius < 0) {
+                        b.y = height + b.radius;
+                        b.x = rand(0, width);
+                    }
+                    if (b.x - b.radius > width) b.x = -b.radius;
+                    if (b.x + b.radius < 0) b.x = width + b.radius;
+
+                    const grad = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.radius);
+                    grad.addColorStop(0, b.color);
+                    grad.addColorStop(1, 'rgba(255, 215, 130, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 3. Twinkling background stars
+                for (let i = 0; i < stars.length; i++) {
+                    const s = stars[i];
+                    s.phase += s.speed;
+                    const twinkle = 0.35 + (Math.sin(s.phase) * 0.5 + 0.5) * 0.65;
+                    ctx.save();
+                    ctx.globalAlpha = twinkle;
+                    ctx.fillStyle = s.color;
+                    ctx.shadowColor = s.color;
+                    ctx.shadowBlur = 6;
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // 4. Floating glowing hearts
+                for (let i = 0; i < floatingHearts.length; i++) {
+                    const h = floatingHearts[i];
+                    h.y -= h.vy;
+                    h.phase += h.swayFreq;
+                    h.x += Math.sin(h.phase) * h.swayAmp;
+
+                    if (h.y + h.size * 2 < 0) {
+                        floatingHearts[i] = createFloatingHeart(false);
+                    }
+
+                    drawHeart(h.x, h.y, h.size, h.color, h.alpha, h.rotation, 14);
+                }
+
+                // 5. Interactive burst particles
+                for (let i = burstParticles.length - 1; i >= 0; i--) {
+                    const p = burstParticles[i];
+                    p.vx *= p.drag;
+                    p.vy = p.vy * p.drag + p.gravity;
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rotation += p.vRot;
+                    p.alpha -= p.decay;
+
+                    if (p.alpha <= 0) {
+                        burstParticles.splice(i, 1);
+                        continue;
+                    }
+
+                    if (p.type === 'heart') {
+                        drawHeart(p.x, p.y, p.size, p.color, p.alpha, p.rotation, 16);
+                    } else {
+                        drawStar(p.x, p.y, p.size, p.color, p.alpha, p.rotation, 12);
+                    }
+                }
+
+                animationId = requestAnimationFrame(animate);
+            }
+
+            // Event Listeners
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                initScene();
+            });
+
+            // Click anywhere on canvas for a burst of hearts & stars
+            canvas.addEventListener('click', (e) => {
+                spawnBurst(e.clientX, e.clientY, 26);
+            });
+
+            // "Send More Love" button triggers a generous celebratory burst
+            loveBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const rect = loveBtn.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                spawnBurst(centerX, centerY, 40);
+                // Side accent bursts
+                setTimeout(() => spawnBurst(width * 0.25, height * 0.4, 18), 120);
+                setTimeout(() => spawnBurst(width * 0.75, height * 0.4, 18), 220);
+            });
+
+            // Boot on load
+            window.addEventListener('load', () => {
+                resizeCanvas();
+                initScene();
+                animate();
+                // Gentle welcome sparkle near the top
+                setTimeout(() => spawnBurst(width / 2, height * 0.22, 22), 500);
+            });
+        })();
+    </script>
+</body>
+</html>
