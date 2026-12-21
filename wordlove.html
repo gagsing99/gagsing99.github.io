@@ -1,0 +1,70 @@
+<!DOCTYPE html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{margin:0;overflow:hidden;background:#0e0b16;touch-action:none}canvas{display:block;margin:auto}</style><canvas id=c></canvas><script>
+const C=document.getElementById('c'),X=c.getContext('2d'),W=['LOVE','IS','YOU','YOU','IS','LOVE'],P='LOVEISYOU',N=16,D=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
+let G,F,S,E,T,H,PT=[],A=null,B=null,U=[],SZ,OX,OY,CS;
+function R(){SZ=Math.min(innerWidth,innerHeight);C.width=innerWidth;C.height=innerHeight;CS=Math.floor(Math.min(innerWidth-32,innerHeight-180)/N);OX=(innerWidth-CS*N)/2;OY=(innerHeight-CS*N)/2+40;}
+function init(){
+  G=[...Array(N)].map(_=>Array(N).fill(''));F=[];S=[];E=[];H=null;PT=[];T=Date.now();
+  let ok=1;
+  while(ok){
+    ok=0;G.forEach(r=>r.fill(''));S=[];
+    for(let i=0;i<W.length;i++){
+      let w=W[i],p=0,t=0;
+      while(!p&&t++<200){
+        let [dx,dy]=D[Math.random()*8|0],x=Math.random()*N|0,y=Math.random()*N|0,ex=x+dx*(w.length-1),ey=y+dy*(w.length-1);
+        if(ex>=0&&ex<N&&ey>=0&&ey<N){
+          let fit=1;for(let k=0;k<w.length;k++){let c=G[y+dy*k][x+dx*k];if(c&&c!=w[k]){fit=0;break;}}
+          if(fit){for(let k=0;k<w.length;k++)G[y+dy*k][x+dx*k]=w[k];S.push({w,x,y,dx,dy,i,found:0});p=1;}
+        }
+      }
+      if(!p){ok=1;break;}
+    }
+  }
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!G[y][x])G[y][x]=P[Math.random()*P.length|0];
+}
+function pos(e){let r=C.getBoundingClientRect(),p=e.touches?e.touches[0]:e;return[Math.floor((p.clientX-r.left-OX)/CS),Math.floor((p.clientY-r.top-OY)/CS),p.clientX-r.left,p.clientY-r.top];}
+function line(a,b){let dx=b[0]-a[0],dy=b[1]-a[1],l=Math.max(Math.abs(dx),Math.abs(dy)),sx=Math.sign(dx),sy=Math.sign(dy);if(dx&&dy&&Math.abs(dx)!=Math.abs(dy))return null;let pts=[];for(let i=0;i<=l;i++)pts.push([a[0]+sx*i,a[1]+sy*i]);return pts;}
+function burst(x,y,col){for(let i=0;i<24;i++)PT.push({x,y,vx:(Math.random()-.5)*6,vy:(Math.random()-.5)*6,l:1,c:col});}
+function drawPill(pts,col,lw){X.strokeStyle=col;X.lineWidth=lw;X.lineCap='round';X.beginPath();pts.forEach((p,i)=>i?X.lineTo(OX+p[0]*CS+CS/2,OY+p[1]*CS+CS/2):X.moveTo(OX+p[0]*CS+CS/2,OY+p[1]*CS+CS/2));X.stroke();}
+function btn(x,y,w,h,t){X.fillStyle='#2a1f3d';X.strokeStyle='#f472b6';X.lineWidth=1.5;X.beginPath();X.roundRect(x,y,w,h,8);X.fill();X.stroke();X.fillStyle='#fde4f2';X.font='600 13px sans-serif';X.textAlign='center';X.textBaseline='middle';X.fillText(t,x+w/2,y+h/2);return[x,y,w,h];}
+function loop(){
+  X.clearRect(0,0,C.width,C.height);
+  X.textAlign='center';X.textBaseline='middle';
+  X.fillStyle='#f9a8d4';X.font='700 22px Georgia,serif';X.fillText('For Jass',innerWidth/2,OY-78);
+  let txt=['Love','is','you,','you','is','love.'],tw=0;X.font='600 18px Georgia,serif';
+  let widths=txt.map(t=>X.measureText(t+' ').width);tw=widths.reduce((a,b)=>a+b,0);let cx=innerWidth/2-tw/2;
+  txt.forEach((t,i)=>{let f=S[i].found;X.fillStyle=f?'#fb7185':'rgba(255,255,255,.35)';if(f){X.shadowColor='#fb7185';X.shadowBlur=12;}X.fillText(t,cx+widths[i]/2,OY-46);X.shadowBlur=0;cx+=widths[i];});
+  let sec=Math.floor(((E.length==6?E[5]:Date.now())-T)/1000);
+  X.fillStyle='#cbd5e1';X.font='600 13px monospace';X.fillText(`${String(sec/60|0).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`,innerWidth/2,OY-18);
+  X.fillStyle='#191326';X.beginPath();X.roundRect(OX-8,OY-8,CS*N+16,CS*N+16,12);X.fill();
+  if(H&&!H.found){let a=0.3+0.5*Math.sin(Date.now()/150);X.fillStyle=`rgba(251,191,36,${a})`;X.beginPath();X.arc(OX+H.x*CS+CS/2,OY+H.y*CS+CS/2,CS*.45,0,7);X.fill();}
+  F.forEach(p=>drawPill(p,'rgba(244,114,182,.35)',CS*.72));
+  if(A&&B){let l=line(A,B);if(l)drawPill(l,'rgba(251,191,36,.35)',CS*.72);}
+  X.font=`600 ${Math.max(12,CS*.52)}px monospace`;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){X.fillStyle='#f1f5f9';X.fillText(G[y][x],OX+x*CS+CS/2,OY+y*CS+CS/2+1);}
+  U=[btn(innerWidth/2-95,OY+CS*N+18,86,32,'Hint'),btn(innerWidth/2+9,OY+CS*N+18,86,32,'New')];
+  PT=PT.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.l-=.02;X.globalAlpha=Math.max(0,p.l);X.fillStyle=p.c;X.beginPath();X.arc(p.x,p.y,3,0,7);X.fill();X.globalAlpha=1;return p.l>0;});
+  if(E.length==6){X.fillStyle='rgba(14,11,22,.82)';X.fillRect(0,0,C.width,C.height);X.fillStyle='#fda4af';X.font='700 32px Georgia,serif';X.fillText('Love is you, Jass',innerWidth/2,innerHeight/2-18);X.fillStyle='#e2e8f0';X.font='16px sans-serif';X.fillText('You found every word. Tap New to play again.',innerWidth/2,innerHeight/2+20);U[1]=btn(innerWidth/2-55,innerHeight/2+45,110,36,'New Puzzle');}
+  requestAnimationFrame(loop);
+}
+function down(e){
+  let [x,y,px,py]=pos(e);
+  if(U[0]&&px>U[0][0]&&px<U[0][0]+U[0][2]&&py>U[0][1]&&py<U[0][1]+U[0][3]){H=S.find(s=>!s.found)||null;return;}
+  if(U[1]&&px>U[1][0]&&px<U[1][0]+U[1][2]&&py>U[1][1]&&py<U[1][1]+U[1][3]){init();return;}
+  if(x>=0&&x<N&&y>=0&&y<N)A=B=[x,y];
+}
+function move(e){if(!A)return;let [x,y]=pos(e);B=[Math.max(0,Math.min(N-1,x)),Math.max(0,Math.min(N-1,y))];}
+function up(){
+  if(A&&B){
+    let l=line(A,B);
+    if(l){
+      let str=l.map(p=>G[p[1]][p[0]]).join(''),rev=[...str].reverse().join('');
+      let m=S.find(s=>!s.found&&(s.w==str||s.w==rev));
+      if(m){m.found=1;F.push(l);E.push(Date.now());if(H==m)H=null;l.forEach(p=>burst(OX+p[0]*CS+CS/2,OY+p[1]*CS+CS/2,'#f472b6'));}
+    }
+  }
+  A=B=null;
+}
+addEventListener('resize',R);C.onmousedown=down;addEventListener('mousemove',move);addEventListener('mouseup',up);
+C.ontouchstart=down;addEventListener('touchmove',move);addEventListener('touchend',up);
+R();init();loop();
+</script>
