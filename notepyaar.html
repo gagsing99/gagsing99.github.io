@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ancient Scroll Note</title>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle,#2a1f17,#0a0705);font-family:Georgia,serif;padding:12px}
+.w{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:920px}
+canvas{width:100%;height:auto;aspect-ratio:920/700;cursor:pointer;filter:drop-shadow(0 20px 40px #000)}
+.c{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button{background:#d4af7624;color:#ecd9b7;border:1px solid #d4af7666;padding:8px 16px;border-radius:99px;font-family:inherit;cursor:pointer}
+button:hover{background:#d4af7644}
+</style>
+</head>
+<body>
+<div class="w">
+  <canvas id="c" width="920" height="700"></canvas>
+  <div class="c">
+    <button id="t">Roll Up</button>
+    <button id="r">Replay</button>
+    <button id="d">Pause Dance</button>
+  </div>
+</div>
+<script>
+const C=document.getElementById("c"),X=C.getContext("2d"),W=C.width,H=C.height,
+bt=document.getElementById("t"),br=document.getElementById("r"),bd=document.getElementById("d");
+
+// Offscreen aged parchment texture
+const P=document.createElement("canvas");P.width=W;P.height=H;const p=P.getContext("2d");
+let s=42069;const R=()=>(s=(s*16807)%2147483647,(s-1)/2147483646);
+const bg=p.createRadialGradient(W/2,H/2,50,W/2,H/2,W*.65);
+bg.addColorStop(0,"#eedbb0");bg.addColorStop(.6,"#d6b47b");bg.addColorStop(1,"#7a5125");
+p.fillStyle=bg;p.fillRect(0,0,W,H);
+for(let i=0;i<36;i++){
+  const x=R()*W,y=R()*H,r=30+R()*100,g=p.createRadialGradient(x,y,2,x,y,r);
+  g.addColorStop(0,R()>.4?`rgba(100,62,24,${.05+R()*.1})`:`rgba(255,244,218,${.05+R()*.08})`);
+  g.addColorStop(1,"rgba(100,62,24,0)");p.fillStyle=g;p.beginPath();p.arc(x,y,r,0,7);p.fill();
+}
+for(let i=0;i<5000;i++){
+  p.fillStyle=R()>.5?"rgba(68,38,14,.08)":"rgba(255,248,225,.08)";
+  p.fillRect(R()*W,R()*H,1.5,1);
+}
+for(let i=0;i<110;i++){
+  let x=R()*W,y=R()*H,a=(R()-.5)*.9,l=20+R()*60;
+  p.beginPath();p.moveTo(x,y);
+  for(let k=0;k<5;k++)p.lineTo(x+=l/5*Math.cos(a),y+=l/5*Math.sin(a)+(R()-.5)*6);
+  p.strokeStyle=R()>.5?"rgba(70,38,14,.15)":"rgba(255,246,222,.15)";p.stroke();
+}
+
+function roller(y,w,r,top){
+  const x=(W-w)/2,g=X.createLinearGradient(0,y-r,0,y+r);
+  g.addColorStop(0,"#3a200d");g.addColorStop(.4,top?"#c8a065":"#8a5f32");
+  g.addColorStop(.6,top?"#8a5f32":"#c8a065");g.addColorStop(1,"#2b1608");
+  X.fillStyle=g;X.fillRect(x,y-r,w,r*2);
+  X.strokeStyle="#2b1608";X.lineWidth=1.5;X.strokeRect(x,y-r,w,r*2);
+  for(const e of[x-14,x+w]){
+    X.fillStyle="#b08446";X.fillRect(e,y-r*.8,14,r*1.6);
+    X.strokeRect(e,y-r*.8,14,r*1.6);
+  }
+}
+
+function couple(t,a){
+  X.save();X.globalAlpha=a;X.translate(W/2,240);X.strokeStyle="#2b190e";X.fillStyle="#2b190e";
+  X.lineCap="round";X.lineWidth=2.6;
+  const sw=Math.sin(t*2.4),b=Math.abs(Math.sin(t*2.4))*6,hx=sw*14,hy=-108-Math.cos(t*4.8)*8;
+  // Man (left)
+  X.beginPath();X.ellipse(-62+sw*6,-52-b,12,15,-.2,0,7);X.fill();
+  X.beginPath();X.moveTo(-62+sw*6,-38-b);X.quadraticCurveTo(-50+sw*5,0,-36+sw*3,42);
+  X.moveTo(-54+sw*6,-18-b);X.lineTo(hx,hy);
+  X.moveTo(-48+sw*5,16);X.lineTo(-92,78);X.moveTo(-42+sw*4,20);X.lineTo(-22,78);X.stroke();
+  // Woman (right)
+  const wx=64-sw*6,wy=-60-b;
+  X.beginPath();X.ellipse(wx,wy,11,14,.2,0,7);X.fill();
+  // Flowing hair
+  X.beginPath();X.moveTo(wx+8,wy-6);X.bezierCurveTo(wx+52,wy-34+sw*10,wx+78,wy+10,wx+34,wy+16);
+  X.bezierCurveTo(wx+48,wy-4,wx+26,wy-6,wx+8,wy+4);X.fill();
+  // Torso & joined arm
+  X.beginPath();X.moveTo(wx,wy+14);X.quadraticCurveTo(wx-12,0,wx-6,22);
+  X.moveTo(wx-6,wy+22);X.lineTo(hx,hy);
+  X.moveTo(wx-6,wy+24);X.quadraticCurveTo(wx-44,-12+sw*6,wx-28,-28);X.stroke();
+  // Flared skirt
+  X.beginPath();X.moveTo(wx-8,12);
+  X.quadraticCurveTo(wx-58-sw*12,38,wx-44-sw*14,54);
+  X.quadraticCurveTo(wx+6,42,wx+62-sw*10,48);
+  X.quadraticCurveTo(wx+34-sw*6,24,wx+2,12);X.closePath();
+  X.fillStyle="rgba(43,25,14,.28)";X.fill();X.stroke();
+  // Woman legs
+  X.beginPath();X.moveTo(wx-18,48);X.lineTo(wx-38,80);X.moveTo(wx+22,46);X.lineTo(wx+42,80);X.stroke();
+  // Ground shadow
+  X.fillStyle="rgba(43,25,14,.18)";X.beginPath();X.ellipse(0,82,120,6,0,0,7);X.fill();
+  X.restore();
+}
+
+let prog=0,target=1,dancing=true,time=0;
+const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+
+function loop(now){
+  time=now/1000;
+  prog+=(target-prog)*.045;
+  if(Math.abs(target-prog)<.002)prog=target;
+  const e=ease(prog),sw=W-100,cy=H/2,hh=26+(H-120)/2*e,top=cy-hh,bot=cy+hh;
+
+  X.clearRect(0,0,W,H);
+  X.save();X.beginPath();X.rect((W-sw)/2,top,sw,bot-top);X.clip();
+  X.drawImage(P,0,0);
+
+  // 💋 Watermark
+  const wa=Math.max(0,(e-.2)/.6)*.22;
+  X.save();X.globalAlpha=wa;X.font="66px serif";X.textAlign="center";X.textBaseline="middle";
+  for(let y=80;y<H;y+=160)for(let x=90;x<W;x+=200){
+    X.save();X.translate(x+((y/160)%2?100:0),y);X.rotate(-.25);X.fillText("💋",0,0);X.restore();
+  }X.restore();
+
+  const ta=Math.max(0,(e-.4)/.5);
+  if(ta>0){
+    couple(dancing?time:0,ta);
+    X.save();X.globalAlpha=ta;X.strokeStyle="rgba(72,38,16,.32)";X.lineWidth=1.5;
+    X.strokeRect(92,86,W-184,H-172);
+    X.fillStyle="#241106";X.textAlign="center";
+    X.font="italic 48px 'IM Fell English',Georgia,serif";X.fillText("Pyaar tu, tu Pyaar",W/2,445);
+    X.font="italic 44px 'IM Fell English',Georgia,serif";X.fillText("Tu Mera Sohna yaar",W/2,505);
+    X.textAlign="right";X.font="44px 'Pinyon Script',Georgia,serif";X.fillStyle="#4d1814";
+    X.fillText("xoxo Gagan",W-118,H-108);
+    X.restore();
+  }
+  X.restore();
+
+  roller(top,sw,22,true);
+  roller(bot,sw,22,false);
+
+  // Wax seal when rolled
+  if(e<.35){
+    X.save();X.globalAlpha=1-e/.35;X.fillStyle="#8a1c22";
+    X.fillRect(W/2-22,top-22,44,bot-top+44);
+    X.beginPath();X.arc(W/2,cy,22,0,7);X.fillStyle="#a8242b";X.fill();
+    X.strokeStyle="#540d11";X.lineWidth=2;X.stroke();X.restore();
+  }
+  bt.textContent=target>.5?"Roll Up":"Unroll";
+  requestAnimationFrame(loop);
+}
+
+C.onclick=bt.onclick=()=>{target=target>.5?0:1};
+br.onclick=()=>{prog=0;target=1};
+bd.onclick=()=>{dancing=!dancing;bd.textContent=dancing?"Pause Dance":"Play Dance"};
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
