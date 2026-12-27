@@ -2,243 +2,68 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Meri Manzil – The Love Quest</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Meri Manzil – 8-Bit</title>
 <style>
-  :root { --ink:#fff7f3; --pink:#ff83ad; --gold:#ffd77d; --panel:rgba(34,20,39,.88); }
-  * { box-sizing:border-box; }
-  body {
-    margin:0; min-height:100vh; color:var(--ink);
-    background:radial-gradient(ellipse at top,#633d65 0%,#24182f 55%,#140f20 100%);
-    font-family:Georgia,serif; display:flex; justify-content:center; padding:14px 10px 24px;
-    touch-action:pan-y;
-  }
-  .game { width:min(100%,760px); text-align:center; }
-  h1 { margin:5px 0 2px; font-size:clamp(25px,5vw,36px); color:#ffe0e8; text-shadow:0 3px 15px #ff4d88; }
-  .subtitle { color:#f7cbd8; margin:0 0 12px; font-size:14px; }
-  .hud { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin:0 auto 8px; max-width:700px; }
-  .pill { background:rgba(255,255,255,.11); border:1px solid rgba(255,220,235,.22); border-radius:999px; padding:7px 12px; font:600 13px Arial,sans-serif; }
-  .stage { color:var(--gold); }
-  .board-wrap { position:relative; width:100%; margin:auto; border:3px solid #f7bfd2; border-radius:13px; overflow:hidden; box-shadow:0 12px 40px #090611aa,0 0 25px #ff82ad33; background:#171523; }
-  canvas { display:block; width:100%; height:auto; image-rendering:pixelated; }
-  .message { min-height:42px; margin:10px auto 5px; color:#ffe4ed; font-size:15px; line-height:1.4; }
-  .controls { display:grid; grid-template-columns:repeat(3,58px); grid-template-rows:repeat(2,50px); gap:7px; justify-content:center; margin:10px auto 6px; }
-  .controls button, .actions button { border:1px solid #ffbfd2; border-radius:13px; background:linear-gradient(145deg,#92506f,#542e59); color:white; font-size:22px; box-shadow:0 4px 0 #2c1934; touch-action:none; }
-  .controls button:active, .actions button:active { transform:translateY(2px); box-shadow:0 2px 0 #2c1934; }
-  .controls .empty { visibility:hidden; }
-  .actions { display:flex; gap:9px; justify-content:center; flex-wrap:wrap; margin-top:9px; }
-  .actions button { padding:9px 15px; font:600 13px Arial,sans-serif; font-size:13px; }
-  .hint { color:#d9c3d4; font:12px Arial,sans-serif; margin-top:9px; }
-  .overlay { position:fixed; inset:0; z-index:5; background:#100b19d9; display:none; align-items:center; justify-content:center; padding:18px; }
-  .card { width:min(92vw,540px); max-height:88vh; overflow:auto; background:linear-gradient(160deg,#573451,#241b34); border:2px solid #ffc1d6; border-radius:22px; padding:25px 22px; box-shadow:0 0 45px #ff77ad55; }
-  .card h2 { color:#ffcfdf; margin:0 0 12px; }
-  .card p { line-height:1.6; white-space:pre-line; }
-  .card button { margin-top:10px; border:0; border-radius:999px; padding:12px 22px; background:#ff8eb5; color:#35182c; font-weight:bold; font-size:15px; }
-  .poem { text-align:left; font-size:15px; color:#fff2f6; }
-  @media (max-width:420px) {
-    body { padding:8px 6px 18px; }
-    .pill { padding:6px 9px; font-size:12px; }
-    .controls { grid-template-columns:repeat(3,54px); grid-template-rows:repeat(2,46px); }
-  }
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;justify-content:center;padding:12px 8px 24px;background:linear-gradient(180deg,#f7fbf7,#e4f1e6);color:#1f3326;font-family:monospace;touch-action:pan-y}
+.wrap{width:min(100%,640px);text-align:center}
+h1{margin:0;font-size:clamp(20px,4vw,28px);color:#b91c3c}
+.banner{margin:8px auto;padding:7px 12px;border-radius:10px;background:#fff;border:2px solid #9ec4a8;font-size:13px;min-height:34px;display:flex;align-items:center;justify-content:center}
+.banner.love{background:#ffe5ec;border-color:#d62857;color:#9d0229;font-weight:bold}
+.hud{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:8px;font-size:12px}
+.pill{background:#fff;border:1.5px solid #9ec4a8;border-radius:999px;padding:4px 10px}
+.board{border:3px solid #2f6f4e;border-radius:10px;overflow:hidden;background:#f9fcf9;box-shadow:0 8px 24px rgba(31,51,38,.12)}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.pad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,46px);gap:6px;justify-content:center;margin:10px auto 6px}
+.pad button,.act button{border:2px solid #2f6f4e;border-radius:10px;background:#fff;color:#1f3326;font-family:monospace;font-weight:bold;cursor:pointer;touch-action:none}
+.pad button{font-size:18px}
+.pad button:active,.act button:active{background:#d8eedf;transform:translateY(1px)}
+.act{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.act button{padding:7px 13px;font-size:12px}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(24,42,30,.65);padding:16px;z-index:9}
+.card{width:min(94vw,480px);max-height:86vh;overflow:auto;background:#fbfdfb;border:3px solid #c9184a;border-radius:16px;padding:20px;text-align:center}
+.card h2{margin:0 0 10px;color:#b91c3c;font-size:20px}
+.card p{margin:0 0 14px;line-height:1.55;white-space:pre-line;font-size:14px}
+.card p.poem{text-align:left;font-size:13px}
+.card button{border:0;border-radius:999px;padding:10px 20px;background:#c9184a;color:#fff;font-family:monospace;font-weight:bold;cursor:pointer}
 </style>
 </head>
 <body>
-<div class="game">
-  <h1>♡ Meri Manzil – The Love Quest ♡</h1>
-  <p class="subtitle">A little maze through our life, our memories, and our love.</p>
+<div class="wrap">
+  <h1>♡ Meri Manzil ♡</h1>
+  <div class="banner" id="banner">Find the room's object first.</div>
   <div class="hud">
-    <div class="pill stage" id="stage">Room 1 of 9</div>
-    <div class="pill" id="collect">♡ 0/3　★ 0/2</div>
-    <div class="pill" id="progress">Memories 0/9</div>
+    <div class="pill" id="roomHud">Room 1/9</div>
+    <div class="pill" id="stepHud">Step 1/3</div>
+    <div class="pill" id="memHud">Memories 0/9</div>
   </div>
-  <div class="board-wrap"><canvas id="game" width="700" height="532" aria-label="Top down maze game"></canvas></div>
-  <div class="message" id="message">Find every heart and star. Only then will your memory appear.</div>
-  <div class="controls" aria-label="Movement controls">
-    <button class="empty" tabindex="-1"></button><button data-dir="up" aria-label="Move up">▲</button><button class="empty" tabindex="-1"></button>
-    <button data-dir="left" aria-label="Move left">◀</button><button data-dir="down" aria-label="Move down">▼</button><button data-dir="right" aria-label="Move right">▶</button>
+  <div class="board"><canvas id="c" width="420" height="308"></canvas></div>
+  <div class="pad">
+    <span></span><button data-d="u">▲</button><span></span>
+    <button data-d="l">◀</button><button data-d="d">▼</button><button data-d="r">▶</button>
   </div>
-  <div class="actions">
-    <button id="musicBtn">♫ Music: On</button>
-    <button id="restartBtn">↻ Restart room</button>
-  </div>
-  <div class="hint">Use arrow keys / WASD or the on-screen controls. Dead ends are part of the adventure—keep exploring.</div>
-</div>
-
-<div class="overlay" id="overlay">
-  <div class="card">
-    <h2 id="overlayTitle">A memory found ♡</h2>
-    <p id="overlayText"></p>
-    <button id="overlayBtn">Continue our journey ♥</button>
+  <div class="act">
+    <button id="bgm">♫ Music: On</button>
+    <button id="rst">↻ Restart Room</button>
   </div>
 </div>
-
+<div class="ov" id="ov"><div class="card"><h2 id="ovT"></h2><p id="ovP"></p><button id="ovB">Continue ♥</button></div></div>
 <script>
-(() => {
-  const canvas = document.getElementById('game');
-  const ctx = canvas.getContext('2d');
-  const W = 25, H = 19, TILE = 28;
-  const rooms = [
-    {name:"Maanya — our greatest blessing", clue:"Our story became even more beautiful when Maanya became part of it. The brightest little heart in our world, and the most precious chapter we share.", hearts:2, stars:1, line:"Our little girl, our biggest love."},
-    {name:"A toast to us", clue:"From a quiet glass of wine to a long conversation that turns into laughter — I would choose a thousand ordinary evenings with you.", hearts:2, stars:2, line:"A toast to every little moment."},
-    {name:"Sweet endings & favourite cravings", clue:"Tiramisu, ramen, pasta, Indian food, and all those little food adventures. Somehow everything tastes better when we share it.", hearts:2, stars:2, line:"My favourite flavour is time with you."},
-    {name:"The sound of us laughing", clue:"The silly jokes, the uncontrollable laughter, the looks only we understand. I hope we never run out of reasons to laugh together.", hearts:3, stars:1, line:"Keep laughing with me."},
-    {name:"Miles, memories & holidays", clue:"Vancouver, San Francisco and Mont Tremblant — beautiful places, but the best part of every trip was having you beside me.", hearts:2, stars:2, line:"Everywhere is better with you."},
-    {name:"Our fluffy little shadow", clue:"One medium-sized Goldendoodle, endless cuteness, and one more little soul adding joy to our home and our everyday life.", hearts:2, stars:1, line:"Our home is full of love and fur."},
-    {name:"A home, a car & new beginnings", clue:"We built plans, made big decisions, bought a home, moved forward and kept creating a life together. The things are lovely; building it with you is what matters.", hearts:3, stars:2, line:"Home is wherever we are together."},
-    {name:"Our secret kind of fun", clue:"For all the cheeky moments, the private smiles, the bedroom mischief and the fun we find everywhere else — here's to keeping that spark alive.", hearts:2, stars:2, line:"Still my favourite troublemaker."},
-    {name:"Stronger, through everything", clue:"We have loved, disagreed, argued, made up, laughed and found our way back to each other. Every chapter has made our bond stronger.", hearts:3, stars:2, line:"Still choosing you. Always."}
-  ];
-
-  let roomIndex=0, maze=[], player={x:1,y:1}, items=[], memory=null, memoryVisible=false;
-  let collectedHearts=0, collectedStars=0, totalMemories=0, paused=false, musicOn=true;
-  let lastTime=0, moveTimer=0, held=new Set(), dog={x:1,y:2}, particles=[];
-  let audioCtx=null, musicTimer=null, musicStep=0;
-
-  const $ = id => document.getElementById(id);
-  const overlay=$('overlay');
-
-  function audioStart(){
-    if(!musicOn) return;
-    try {
-      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      if(audioCtx.state==='suspended') audioCtx.resume();
-      if(musicTimer) return;
-      const notes=[261.63,329.63,392.00,329.63,293.66,349.23,440.00,349.23];
-      musicTimer=setInterval(()=>{
-        if(!musicOn || paused || !audioCtx) return;
-        const t=audioCtx.currentTime, f=notes[musicStep++%notes.length];
-        const o=audioCtx.createOscillator(), g=audioCtx.createGain();
-        o.type='sine'; o.frequency.value=f; g.gain.setValueAtTime(.0001,t);
-        g.gain.exponentialRampToValueAtTime(.035,t+.04); g.gain.exponentialRampToValueAtTime(.0001,t+.48);
-        o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+.5);
-      },520);
-    } catch(e) {}
-  }
-  function setMusic(){
-    musicOn=!musicOn; $('musicBtn').textContent='♫ Music: '+(musicOn?'On':'Off');
-    if(!musicOn && musicTimer){clearInterval(musicTimer);musicTimer=null;}
-    if(musicOn) audioStart();
-  }
-
-  function makeMaze(){
-    // Recursive-backtracking maze. Odd-sized grid creates long corridors and genuine dead ends.
-    const m=Array.from({length:H},()=>Array(W).fill(1));
-    const stack=[[1,1]]; m[1][1]=0;
-    const dirs=[[0,-2],[2,0],[0,2],[-2,0]];
-    while(stack.length){
-      const [x,y]=stack[stack.length-1];
-      const choices=dirs.map(([dx,dy])=>[x+dx,y+dy,dx,dy])
-        .filter(([nx,ny])=>nx>0&&ny>0&&nx<W-1&&ny<H-1&&m[ny][nx]===1);
-      if(!choices.length){stack.pop();continue;}
-      const [nx,ny,dx,dy]=choices[Math.floor(Math.random()*choices.length)];
-      m[y+dy/2][x+dx/2]=0; m[ny][nx]=0; stack.push([nx,ny]);
-    }
-    // Add a very small number of loops in later rooms; the main maze remains dead-end heavy.
-    const loops=Math.max(0,Math.floor(roomIndex/3));
-    for(let i=0;i<loops;i++){
-      const x=2+Math.floor(Math.random()*(W-4)), y=2+Math.floor(Math.random()*(H-4));
-      if(m[y][x]===1 && ((m[y][x-1]===0&&m[y][x+1]===0)||(m[y-1][x]===0&&m[y+1][x]===0))) m[y][x]=0;
-    }
-    return m;
-  }
-  function bfsDistances(sx,sy){
-    const d=Array.from({length:H},()=>Array(W).fill(Infinity)), q=[[sx,sy]];
-    d[sy][sx]=0;
-    for(let i=0;i<q.length;i++){
-      const [x,y]=q[i];
-      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
-        const nx=x+dx,ny=y+dy;
-        if(nx>=0&&ny>=0&&nx<W&&ny<H&&maze[ny][nx]===0&&d[ny][nx]===Infinity){
-          d[ny][nx]=d[y][x]+1;q.push([nx,ny]);
-        }
-      }
-    }
-    return d;
-  }
-  function buildRoom(){
-    maze=makeMaze(); player={x:1,y:1}; dog={x:1,y:2};
-    collectedHearts=0;collectedStars=0;memoryVisible=false;memory=null;items=[];
-    const dist=bfsDistances(1,1);
-    const cells=[];
-    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(maze[y][x]===0 && dist[y][x]>5) cells.push({x,y,d:dist[y][x]});
-    // Spread a few objects through the maze; all are reachable, but several sit far from the start.
-    const need=rooms[roomIndex].hearts+rooms[roomIndex].stars;
-    cells.sort((a,b)=>b.d-a.d);
-    const chosen=[];
-    while(chosen.length<need && cells.length){
-      let bestIndex=0, bestScore=-Infinity;
-      for(let i=0;i<cells.length;i++){
-        const c=cells[i];
-        const separation=chosen.length?Math.min(...chosen.map(p=>Math.abs(p.x-c.x)+Math.abs(p.y-c.y))):12;
-        const score=c.d+Math.min(separation,12)*1.5+Math.random()*3;
-        if(score>bestScore){bestScore=score;bestIndex=i;}
-      }
-      chosen.push(cells.splice(bestIndex,1)[0]);
-    }
-    // Safety fallback (the maze always has enough open cells).
-    let n=0;
-    while(chosen.length<need){const x=2+(n%10)*2,y=2+(Math.floor(n/10)%7)*2;n++;if(maze[y]?.[x]===0&&!chosen.some(p=>p.x===x&&p.y===y))chosen.push({x,y});}
-    const room=rooms[roomIndex];
-    chosen.forEach((p,i)=>items.push({x:p.x,y:p.y,type:i<room.hearts?'heart':'star',got:false}));
-    updateHud();
-    $('message').textContent='Find every heart and star. The memory ball is hidden until the last one is collected.';
-  }
-  function updateHud(){
-    const r=rooms[roomIndex];
-    $('stage').textContent=`Room ${roomIndex+1} of ${rooms.length} · ${r.name}`;
-    $('collect').textContent=`♡ ${collectedHearts}/${r.hearts}　★ ${collectedStars}/${r.stars}`;
-    $('progress').textContent=`Memories ${totalMemories}/${rooms.length}`;
-  }
-  function blocked(x,y){return x<0||y<0||x>=W||y>=H||maze[y][x]!==0;}
-  function tryMove(dx,dy){
-    if(paused)return;
-    const nx=player.x+dx,ny=player.y+dy;
-    if(!blocked(nx,ny)){player.x=nx;player.y=ny;audioStart();checkPickup();}
-    dog.x=player.x;dog.y=player.y;
-  }
-  function checkPickup(){
-    for(const it of items){
-      if(!it.got&&it.x===player.x&&it.y===player.y){
-        it.got=true;
-        if(it.type==='heart')collectedHearts++;else collectedStars++;
-        burst((it.x+.5)*TILE,(it.y+.5)*TILE,it.type==='heart'?'#ff83b3':'#ffe08b');
-        updateHud();
-        const remaining=items.filter(v=>!v.got).length;
-        if(remaining===0){
-          memoryVisible=true;
-          // Put the memory ball at a reachable, distant dead-end-ish cell after all collectibles.
-          const d=bfsDistances(player.x,player.y), candidates=[];
-          for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
-            if(maze[y][x]===0&&!(x===player.x&&y===player.y))candidates.push({x,y,d:d[y][x]});
-          }
-          candidates.sort((a,b)=>b.d-a.d);
-          const far=candidates.slice(0,Math.min(20,candidates.length));
-          memory=far[Math.floor(Math.random()*far.length)]||{x:W-2,y:H-2};
-          $('message').textContent='You found them all! The MEMORY BALL has appeared. Find it in the maze.';
-        }else $('message').textContent=`Lovely! ${remaining} collectible${remaining===1?'':'s'} still hidden in this maze.`;
-      }
-    }
-    if(memoryVisible&&memory&&player.x===memory.x&&player.y===memory.y)showMemory();
-  }
-  function showMemory(){
-    if(paused)return;
-    paused=true;totalMemories++;updateHud();
-    $('overlayTitle').textContent='A memory found ♡';
-    $('overlayText').textContent=rooms[roomIndex].clue;
-    $('overlayBtn').textContent=roomIndex===rooms.length-1?'Unlock the final door ♥':'Continue our journey ♥';
-    overlay.style.display='flex';
-  }
-  function continueJourney(){
-    overlay.style.display='none';paused=false;
-    if(roomIndex<rooms.length-1){roomIndex++;buildRoom();}
-    else openFinal();
-  }
-  function openFinal(){
-    paused=true;
-    $('overlayTitle').textContent='You found your way to me ♥';
-    $('overlayText').innerHTML='';
-    const p=document.createElement('p');p.className='poem';
-    p.textContent=`Meri Hawavan da Rukh hi bas Tere val nu
+(()=>{
+const W=15,H=11,T=28,c=document.getElementById('c'),x=c.getContext('2d'),$=id=>document.getElementById(id);
+const ROOMS=[
+  ['wine','Maanya — our greatest blessing','Our story became even more beautiful when Maanya became part of it.'],
+  ['martini','A toast to us','From a quiet glass to long laughter — I choose every evening with you.'],
+  ['pc','Sweet endings & cravings','Tiramisu, ramen, pasta, Indian food — everything tastes better together.'],
+  ['car','Miles & holidays','Vancouver, San Francisco, Mont Tremblant — best with you beside me.'],
+  ['dog','Little paws','Every sweet memory that brought warmth into our days.'],
+  ['cake','Celebrations','Every birthday, milestone, and ordinary win we share.'],
+  ['paint','Our canvas','All the colors and plans we keep painting together.'],
+  ['star','Guiding light','My brightest wish in every season of life.'],
+  ['rainbow','After every storm','Stronger through everything — still choosing you.']
+];
+const POEM=`Meri Hawavan da Rukh hi bas Tere val nu
 Mere kadma da raah v bas tu
 Raah Di gal tan baad ch, mazze Di gal sab raah Di ik Manzil tu
 Etho naapa, otho naapa, ik ik Kadam challan, bas tu
@@ -247,73 +72,147 @@ Matlab eh k, aj Di khed nahi sajna, Meri Zindagi Hai tu
 Davanga Saath main Har aan Di ghadi ch, Mera waqt Hi Hai tu
 Raah saukha hove ya aukha, ki farak painda, j Saath deve tu
 J nahi v Saath deve, main tan othe hi pauchna Jad Meri Manzil hi tu`;
-    $('overlayText').replaceWith(p);p.id='overlayText';
-    $('overlayBtn').textContent='Play our adventure again ♥';
-    $('overlayBtn').onclick=()=>{roomIndex=0;totalMemories=0;$('overlay').style.display='none';paused=false;buildRoom();};
+
+const ICONS={
+  wine:['..RR..','..RR..','.WWWW.','.RRRR.','.RRRR.','.RRRR.','.RRRR.','..WW..'],
+  martini:['GGGGGG','.GGGG.','..GG..','..GG..','..GG..','..GG..','.GGGG.','......'],
+  pc:['BBBBBB','BWWWWB','BWWWWB','BBBBBB','..GG..','.GGGG.','......','......'],
+  car:['..RRRR..','.RRRRRR.','RWWBBWWR','RRRRRRRR','RRG..GRR','........','........','........'],
+  dog:['.YY..YY.','YYYYYYYY','YBWWWWBY','..YYYY..','.YYYYYY.','.Y....Y.','........','........'],
+  cake:['..RRRR..','..YYYY..','.PPPPPP.','PWWWWWWP','PPPPPPPP','PPPPPPPP','........','........'],
+  paint:['BBBBBBBB','BRRYYBBB','BRRYYBBB','BGGGGGBB','BBBBBBBB','...WW...','........','........'],
+  star:['...YY...','...YY...','.YYYYYY.','..YYYY..','.YY..YY.','YY....YY','........','........'],
+  rainbow:['RRRRRRRR','OOOOOOOO','YYYYYYYY','GGGGGGGG','BBBBBBBB','PPPPPPPP','........','........']
+};
+const PAL={R:'#d62857',W:'#ffffff',G:'#2f855a',B:'#2b6cb0',Y:'#eab308',P:'#ec4899',O:'#f97316'};
+
+let ri=0,memCount=0,state='play',maze=[],p={x:1,y:1},obj=null,heart=null,orb=null,stage=0,held=new Set(),last=0,tick=0,blink=0,bgmOn=true,ac=null,bgmId=null,stepN=0;
+
+function beep(f,d=.12,t='square',v=.03){
+  if(!bgmOn)return;
+  try{
+    ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);
+    o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d);
+  }catch{}
+}
+function toggleBgm(){
+  bgmOn=!bgmOn;$('bgm').textContent='♫ Music: '+(bgmOn?'On':'Off');$('bgm').blur();
+  if(!bgmOn){clearInterval(bgmId);bgmId=null;return;}
+  beep(523,.08);
+  const notes=[523,659,784,659,587,698,880,698];
+  if(!bgmId)bgmId=setInterval(()=>{if(bgmOn&&state==='play')beep(notes[stepN++%notes.length],.14,'square',.015);},480);
+}
+
+function genMaze(){
+  const m=Array.from({length:H},()=>Array(W).fill(1)),st=[[1,1]];m[1][1]=0;
+  for(;;){
+    const[cx,cy]=st[st.length-1],ds=[[0,-2],[2,0],[0,2],[-2,0]].filter(([dx,dy])=>cx+dx>0&&cy+dy>0&&cx+dx<W-1&&cy+dy<H-1&&m[cy+dy][cx+dx]);
+    if(!ds.length){st.pop();if(!st.length)break;continue;}
+    const[dx,dy]=ds[Math.random()*ds.length|0];m[cy+dy/2][cx+dx/2]=0;m[cy+dy][cx+dx]=0;st.push([cx+dx,cy+dy]);
   }
-  function burst(x,y,color){
-    for(let i=0;i<14;i++)particles.push({x,y,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3-1,life:35,color});
+  for(let k=0;k<3;k++){const X=2+(Math.random()*(W-4)|0),Y=2+(Math.random()*(H-4)|0);if(m[Y][X]&&((!m[Y][X-1]&&!m[Y][X+1])||(!m[Y-1][X]&&!m[Y+1][X])))m[Y][X]=0;}
+  return m;
+}
+function bfs(sx,sy){
+  const d=Array.from({length:H},()=>Array(W).fill(999)),q=[[sx,sy]];d[sy][sx]=0;
+  for(let i=0;i<q.length;i++){const[cx,cy]=q[i];for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;if(nx>=0&&ny>=0&&nx<W&&ny<H&&!maze[ny][nx]&&d[ny][nx]>d[cy][cx]+1){d[ny][nx]=d[cy][cx]+1;q.push([nx,ny]);}}}
+  return d;
+}
+function pickFar(sx,sy,minD,maxD,skip){
+  const d=bfs(sx,sy),pool=[];
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(!maze[y][x]&&!(skip&&skip.x===x&&skip.y===y)&&d[y][x]>=minD&&d[y][x]<=maxD)pool.push({x,y});
+  if(pool.length)return pool[Math.random()*pool.length|0];
+  for(let y=H-2;y>0;y--)for(let x=W-2;x>0;x--)if(!maze[y][x]&&!(x===sx&&y===sy))return{x,y};
+  return{x:W-2,y:H-2};
+}
+function setBanner(txt,love=false){const b=$('banner');b.textContent=txt;b.className='banner'+(love?' love':'');}
+function hud(){
+  $('roomHud').textContent=`Room ${ri+1}/9`;
+  $('stepHud').textContent=`Step ${Math.min(stage+1,3)}/3`;
+  $('memHud').textContent=`Memories ${memCount}/9`;
+}
+function buildRoom(){
+  maze=genMaze();p={x:1,y:1};stage=0;heart=null;orb=null;
+  obj={...pickFar(1,1,4,10,p),got:false};
+  setBanner(`Find the ${ROOMS[ri][0]} in the maze.`);hud();
+}
+function move(dx,dy){
+  if(state!=='play')return;
+  const nx=p.x+dx,ny=p.y+dy;
+  if(nx<0||ny<0||nx>=W||ny>=H||maze[ny][nx])return;
+  p.x=nx;p.y=ny;beep(330,.04,'triangle',.02);
+  if(stage===0&&obj&&p.x===obj.x&&p.y===obj.y){
+    obj.got=true;stage=1;heart={...pickFar(p.x,p.y,5,10,p)};
+    beep(660,.12);setBanner('Now find the Heart ♥');hud();
+  }else if(stage===1&&heart&&p.x===heart.x&&p.y===heart.y){
+    heart=null;stage=2;orb={...pickFar(p.x,p.y,4,9,p)};
+    beep(880,.16);setBanner('all things lead to me',true);hud();
+  }else if(stage===2&&orb&&p.x===orb.x&&p.y===orb.y){
+    orb=null;memCount++;hud();openMem();
   }
-  function draw(){
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-    ctx.fillStyle='#171523';ctx.fillRect(0,0,canvas.width,canvas.height);
-    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-      if(maze[y][x]===1){
-        ctx.fillStyle=((x+y)%2)?'#47334f':'#3c2b47';ctx.fillRect(x*TILE,y*TILE,TILE,TILE);
-        ctx.fillStyle='#68435d';ctx.fillRect(x*TILE+2,y*TILE+2,TILE-4,3);
-      }else{
-        ctx.fillStyle='#211e30';ctx.fillRect(x*TILE,y*TILE,TILE,TILE);
-        ctx.fillStyle='rgba(255,255,255,.025)';ctx.fillRect(x*TILE+3,y*TILE+3,2,2);
-      }
-    }
-    // Start marker
-    ctx.fillStyle='#8d607d';ctx.beginPath();ctx.arc(1.5*TILE,1.5*TILE,7,0,Math.PI*2);ctx.fill();
-    for(const it of items)if(!it.got){
-      const cx=(it.x+.5)*TILE,cy=(it.y+.5)*TILE;
-      ctx.font='20px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.shadowColor=it.type==='heart'?'#ff5c9c':'#ffdf76';ctx.shadowBlur=12;
-      ctx.fillText(it.type==='heart'?'♥':'★',cx,cy);ctx.shadowBlur=0;
-    }
-    if(memoryVisible&&memory){
-      const cx=(memory.x+.5)*TILE,cy=(memory.y+.5)*TILE;
-      const g=ctx.createRadialGradient(cx-4,cy-5,2,cx,cy,15);g.addColorStop(0,'#fff');g.addColorStop(.35,'#ffd6f0');g.addColorStop(1,'#e65ca9');
-      ctx.fillStyle=g;ctx.shadowColor='#ff8bd0';ctx.shadowBlur=20;ctx.beginPath();ctx.arc(cx,cy,11,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-      ctx.fillStyle='#fff';ctx.font='bold 9px Arial';ctx.fillText('M',cx,cy+1);
-    }
-    // Small Goldendoodle companion
-    const dx=(dog.x+.5)*TILE-8,dy=(dog.y+.5)*TILE+9;
-    ctx.fillStyle='#d9a66c';ctx.beginPath();ctx.arc(dx,dy,6,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#fff0d4';ctx.beginPath();ctx.arc(dx-2,dy-2,2,0,Math.PI*2);ctx.fill();
-    // Player
-    const px=(player.x+.5)*TILE,py=(player.y+.5)*TILE;
-    ctx.shadowColor='#ff80b2';ctx.shadowBlur=12;ctx.fillStyle='#ff9abd';
-    ctx.beginPath();ctx.arc(px,py,9,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px-3,py-2,2,0,Math.PI*2);ctx.arc(px+3,py-2,2,0,Math.PI*2);ctx.fill();
-    particles=particles.filter(p=>p.life-->0);
-    for(const p of particles){p.x+=p.vx;p.y+=p.vy;ctx.globalAlpha=p.life/35;ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3);}
-    ctx.globalAlpha=1;
+}
+function openMem(){
+  state='mem';$('ovT').textContent=ROOMS[ri][1];
+  const el=$('ovP');el.className='';el.textContent=ROOMS[ri][2];
+  $('ovB').textContent=ri===8?'Unlock Finale ♥':'Continue ♥';$('ov').style.display='flex';
+}
+function openFinal(){
+  state='final';$('ovT').textContent='Meri Manzil ♥';
+  const el=$('ovP');el.className='poem';el.textContent=POEM;
+  $('ovB').textContent='Play Again ♥';$('ov').style.display='flex';
+}
+function drawGrid(rows,cx,cy,size){
+  const s=size/8;
+  rows.forEach((r,ry)=>[...r].forEach((ch,rx)=>{if(PAL[ch]){x.fillStyle=PAL[ch];x.fillRect(cx+rx*s,cy+ry*s,Math.ceil(s),Math.ceil(s));}}));
+}
+function draw(){
+  x.fillStyle='#eef7ef';x.fillRect(0,0,c.width,c.height);
+  for(let y=0;y<H;y++)for(let col=0;col<W;col++){
+    const X=col*T,Y=y*T;
+    if(maze[y][col]){x.fillStyle='#2f6f4e';x.fillRect(X,Y,T,T);x.fillStyle='#4a966e';x.fillRect(X+2,Y+2,T-4,5);}
+    else{x.fillStyle=(col+y)%2?'#ffffff':'#f3faf4';x.fillRect(X,Y,T,T);}
   }
-  function frame(t){
-    const dt=Math.min(50,t-lastTime);lastTime=t;
-    if(!paused){moveTimer+=dt;if(moveTimer>105){moveTimer=0;let dx=0,dy=0;
-      if(held.has('up'))dy=-1;else if(held.has('down'))dy=1;else if(held.has('left'))dx=-1;else if(held.has('right'))dx=1;
-      if(dx||dy)tryMove(dx,dy);
-    }}
-    draw();requestAnimationFrame(frame);
+  if(stage===0&&obj)drawGrid(ICONS[ROOMS[ri][0]],obj.x*T+3,obj.y*T+3,T-6);
+  if(stage===1&&heart)drawGrid(ICONS.star.map(r=>r.replace(/Y/g,'R')),heart.x*T+3,heart.y*T+3,T-6);
+  if(stage===2&&orb){
+    const cx=orb.x*T+T/2,cy=orb.y*T+T/2;
+    x.fillStyle='#ff4d79';x.beginPath();x.arc(cx,cy,10,0,Math.PI*2);x.fill();
+    x.fillStyle='#fff';x.beginPath();x.arc(cx-3,cy-3,3,0,Math.PI*2);x.fill();
   }
-  function keyName(k){if(k==='ArrowUp'||k.toLowerCase()==='w')return'up';if(k==='ArrowDown'||k.toLowerCase()==='s')return'down';if(k==='ArrowLeft'||k.toLowerCase()==='a')return'left';if(k==='ArrowRight'||k.toLowerCase()==='d')return'right';return'';}
-  window.addEventListener('keydown',e=>{const d=keyName(e.key);if(d){e.preventDefault();held.add(d);audioStart();}});
-  window.addEventListener('keyup',e=>{const d=keyName(e.key);if(d)held.delete(d);});
-  window.addEventListener('blur',()=>held.clear());
-  document.querySelectorAll('[data-dir]').forEach(btn=>{
-    const d=btn.dataset.dir;
-    btn.addEventListener('pointerdown',e=>{e.preventDefault();held.add(d);audioStart();});
-    ['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,()=>held.delete(d)));
-  });
-  $('musicBtn').addEventListener('click',setMusic);
-  $('restartBtn').addEventListener('click',()=>{held.clear();buildRoom();});
-  $('overlayBtn').addEventListener('click',continueJourney);
-  buildRoom();requestAnimationFrame(frame);
+  // Girl sprite
+  const px=p.x*T+4,py=p.y*T+3;
+  x.fillStyle='#d62857';x.fillRect(px+5,py,10,4);
+  x.fillStyle='#fde2d4';x.fillRect(px+4,py+4,12,8);
+  x.fillStyle='#1f3326';if(blink<10){x.fillRect(px+6,py+7,2,2);x.fillRect(px+12,py+7,2,2);}
+  x.fillStyle='#2f855a';x.fillRect(px+3,py+12,14,8);
+  x.fillStyle='#d62857';x.fillRect(px+5,py+20,4,2);x.fillRect(px+11,py+20,4,2);
+}
+function loop(t){
+  const dt=Math.min(50,t-last);last=t;blink=(blink+1)%120;
+  if(state==='play'){tick+=dt;if(tick>125){tick=0;const d=held.has('u')?[0,-1]:held.has('d')?[0,1]:held.has('l')?[-1,0]:held.has('r')?[1,0]:null;if(d)move(d[0],d[1]);}}
+  draw();requestAnimationFrame(loop);
+}
+const key=k=>({ArrowUp:'u',w:'u',W:'u',ArrowDown:'d',s:'d',S:'d',ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r'}[k]||'');
+addEventListener('keydown',e=>{const d=key(e.key);if(d){e.preventDefault();held.add(d);}});
+addEventListener('keyup',e=>{const d=key(e.key);if(d)held.delete(d);});
+addEventListener('blur',()=>held.clear());
+document.querySelectorAll('[data-d]').forEach(b=>{
+  const d=b.dataset.d;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();held.add(d);});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>held.delete(d)));
+});
+$('bgm').addEventListener('click',toggleBgm);
+$('rst').addEventListener('click',()=>{held.clear();$('rst').blur();state='play';buildRoom();});
+$('ovB').addEventListener('click',()=>{
+  $('ov').style.display='none';
+  if(state==='mem'){if(ri<8){ri++;state='play';buildRoom();}else openFinal();}
+  else if(state==='final'){ri=0;memCount=0;state='play';buildRoom();}
+});
+buildRoom();requestAnimationFrame(loop);
 })();
 </script>
 </body>
