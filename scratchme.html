@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For Jass ✨ - Special Coupon</title>
+    <!-- Tailwind CSS for layout and utility styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for elegant romantic typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Custom font helper classes */
+        .font-script {
+            font-family: 'Great Vibes', cursive;
+        }
+        .font-serif-elegant {
+            font-family: 'Playfair Display', serif;
+        }
+        .font-sans-clean {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        /* Soft romantic page background */
+        body {
+            background: radial-gradient(circle at top left, #fff1f2 0%, #ffe4e6 45%, #fce7f3 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Vintage ticket card shadow & perspective */
+        .coupon-card {
+            box-shadow: 
+                0 20px 45px -10px rgba(190, 24, 93, 0.22),
+                0 8px 20px -5px rgba(244, 63, 94, 0.12),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+        }
+
+        /* Decorative scalloped/perforated ticket notches on the sides */
+        .ticket-notch-left,
+        .ticket-notch-right {
+            position: absolute;
+            top: 50%;
+            width: 26px;
+            height: 26px;
+            background: #ffe7eb;
+            border-radius: 50%;
+            transform: translateY(-50%);
+            z-index: 25;
+            box-shadow: inset 0 2px 6px rgba(190, 24, 93, 0.12);
+        }
+        .ticket-notch-left { left: -13px; }
+        .ticket-notch-right { right: -13px; }
+
+        /* Prevent scrolling/zooming while scratching the canvas on mobile */
+        #scratchCanvas {
+            touch-action: none;
+            cursor: crosshair;
+            transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Floating celebration particle animation */
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) scale(0.6) rotate(0deg);
+                opacity: 0;
+            }
+            15% {
+                opacity: 1;
+            }
+            80% {
+                opacity: 0.9;
+            }
+            100% {
+                transform: translateY(-220px) scale(1.25) rotate(var(--rot, 20deg));
+                opacity: 0;
+            }
+        }
+
+        .celebration-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 50;
+            animation: floatUp var(--dur, 2.8s) ease-out forwards;
+            user-select: none;
+        }
+
+        /* Subtle shimmer pulse for the hint badge */
+        @keyframes softPulse {
+            0%, 100% { opacity: 0.75; transform: translateY(0); }
+            50% { opacity: 1; transform: translateY(-2px); }
+        }
+        .pulse-hint {
+            animation: softPulse 2.4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="font-sans-clean flex flex-col items-center justify-center p-4 sm:p-6 select-none">
+
+    <!-- Subtle header above card -->
+    <div class="text-center mb-5 sm:mb-7">
+        <p class="text-xs sm:text-sm uppercase tracking-[0.28em] text-rose-500/90 font-medium mb-1">
+            A Little Surprise
+        </p>
+        <h1 class="font-serif-elegant text-2xl sm:text-3xl text-rose-900 italic">
+            Just for You, Jass
+        </h1>
+    </div>
+
+    <!-- Main Coupon Wrapper -->
+    <div class="relative w-full max-w-[440px]">
+        <!-- Side ticket notches for VIP coupon look -->
+        <div class="ticket-notch-left" aria-hidden="true"></div>
+        <div class="ticket-notch-right" aria-hidden="true"></div>
+
+        <!-- The Coupon Card Container -->
+        <div id="couponContainer" class="coupon-card relative w-full aspect-[16/10] sm:aspect-[16/9.5] rounded-2xl overflow-hidden bg-gradient-to-br from-rose-50 via-pink-50 to-amber-50 border border-rose-200/80">
+
+            <!-- Hidden Layer: Watermark Layer (Repeated 💋 emojis tiled softly) -->
+            <div id="watermarkLayer" class="absolute inset-0 pointer-events-none overflow-hidden opacity-[0.13] z-0" aria-hidden="true">
+                <!-- Populated dynamically via JS for even, responsive tiling -->
+            </div>
+
+            <!-- Hidden Layer: Coupon Content Underneath Canvas -->
+            <div class="relative z-10 w-full h-full flex flex-col items-center justify-between p-4 sm:p-6">
+                
+                <!-- Decorative Inner Dashed Vintage Border -->
+                <div class="absolute inset-2.5 sm:inset-3 rounded-xl border-2 border-dashed border-rose-300/75 pointer-events-none"></div>
+
+                <!-- Top Label -->
+                <div class="relative z-10 mt-0.5 sm:mt-1">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/75 backdrop-blur-sm border border-rose-200/90 text-[11px] sm:text-xs font-medium tracking-widest uppercase text-rose-600 shadow-sm">
+                        For Jass ✨
+                    </span>
+                </div>
+
+                <!-- Main Message Centered -->
+                <div class="relative z-10 text-center px-3 sm:px-5 my-auto">
+                    <p class="font-serif-elegant font-semibold text-rose-900 text-lg sm:text-[22px] leading-snug sm:leading-relaxed drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]">
+                        &ldquo;Aaj Ki raat hona hai Kya,<br>
+                        khona Hai Kya.<br>
+                        <span class="text-rose-600 italic font-bold">Aaja ki raat!!!</span>&rdquo;
+                    </p>
+                </div>
+
+                <!-- Bottom Signature aligned right -->
+                <div class="relative z-10 w-full flex items-end justify-between px-2 sm:px-3 pb-0.5">
+                    <span class="text-[10px] uppercase tracking-[0.2em] text-rose-400/90 font-medium">
+                        VIP Pass • Valid Tonight
+                    </span>
+                    <span class="font-script text-2xl sm:text-3xl text-rose-700 leading-none pr-1 drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]">
+                        xoxo Gagan
+                    </span>
+                </div>
+            </div>
+
+            <!-- Top Scratchable Layer: HTML5 Canvas -->
+            <canvas id="scratchCanvas" class="absolute inset-0 w-full h-full z-20 rounded-2xl"></canvas>
+        </div>
+    </div>
+
+    <!-- Subtle Status & Discreet Reset Button -->
+    <div class="mt-6 flex flex-col items-center gap-3">
+        <p id="hintText" class="pulse-hint text-xs sm:text-sm text-rose-700/80 font-normal">
+            Use your finger or mouse to scratch the foil ✨
+        </p>
+
+        <button id="resetBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium text-rose-700 bg-white/70 hover:bg-white active:scale-95 border border-rose-200 shadow-sm transition-all duration-200 cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+            </svg>
+            Reset
+        </button>
+    </div>
+
+    <script>
+        (function () {
+            const container = document.getElementById('couponContainer');
+            const canvas = document.getElementById('scratchCanvas');
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const watermarkLayer = document.getElementById('watermarkLayer');
+            const resetBtn = document.getElementById('resetBtn');
+            const hintText = document.getElementById('hintText');
+
+            // Configuration
+            const REVEAL_THRESHOLD = 0.55; // 55% scratched triggers full reveal
+            const BRUSH_RADIUS = 24;       // Finger/mouse scratch radius
+
+            let isDrawing = false;
+            let lastPoint = null;
+            let isRevealed = false;
+            let strokeCount = 0;
+
+            /**
+             * Populates the subtle repeated 💋 lip-print emoji watermark grid
+             * inside the background of the coupon card.
+             */
+            function buildWatermarkGrid() {
+                watermarkLayer.innerHTML = '';
+                const rows = 5;
+                const cols = 7;
+
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        const span = document.createElement('span');
+                        span.textContent = '💋';
+                        // Stagger odd rows for a natural diagonal wallpaper pattern
+                        const offsetX = r % 2 === 0 ? 0 : 7;
+                        const left = (c * (100 / (cols - 1))) + offsetX - 4;
+                        const top = r * (100 / (rows - 1)) - 2;
+                        const rot = ((r * 13 + c * 29) % 40) - 20;
+
+                        span.style.position = 'absolute';
+                        span.style.left = `${left}%`;
+                        span.style.top = `${top}%`;
+                        span.style.fontSize = '22px';
+                        span.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
+                        watermarkLayer.appendChild(span);
+                    }
+                }
+            }
+
+            /**
+             * Draws the shimmering rose-gold / metallic foil layer onto the canvas,
+             * complete with subtle metallic noise, sheen bands, and centered prompt text.
+             */
+            function drawFoilOverlay() {
+                const rect = container.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+                canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.scale(dpr, dpr);
+
+                const w = rect.width;
+                const h = rect.height;
+
+                // Ensure normal composite mode when drawing foil
+                ctx.globalCompositeOperation = 'source-over';
+
+                // Base rose-gold metallic gradient
+                const baseGrad = ctx.createLinearGradient(0, 0, w, h);
+                baseGrad.addColorStop(0.0, '#d89b9d');
+                baseGrad.addColorStop(0.22, '#f2c9c5');
+                baseGrad.addColorStop(0.45, '#c9848c');
+                baseGrad.addColorStop(0.7, '#f7d8d3');
+                baseGrad.addColorStop(0.88, '#c77f8a');
+                baseGrad.addColorStop(1.0, '#e8b4b8');
+                ctx.fillStyle = baseGrad;
+                ctx.fillRect(0, 0, w, h);
+
+                // Diagonal light sheen reflection bands
+                const sheenGrad = ctx.createLinearGradient(0, h, w, 0);
+                sheenGrad.addColorStop(0.0, 'rgba(255,255,255,0)');
+                sheenGrad.addColorStop(0.35, 'rgba(255,255,255,0.28)');
+                sheenGrad.addColorStop(0.5, 'rgba(255,255,255,0.06)');
+                sheenGrad.addColorStop(0.75, 'rgba(255,255,255,0.22)');
+                sheenGrad.addColorStop(1.0, 'rgba(255,255,255,0)');
+                ctx.fillStyle = sheenGrad;
+                ctx.fillRect(0, 0, w, h);
+
+                // Subtle foil speckle/sparkle texture
+                const dotCount = Math.floor((w * h) / 48);
+                for (let i = 0; i < dotCount; i++) {
+                    const x = Math.random() * w;
+                    const y = Math.random() * h;
+                    const r = Math.random() * 1.4;
+                    const alpha = Math.random() * 0.25;
+                    ctx.fillStyle = Math.random() > 0.45
+                        ? `rgba(255, 255, 255, ${alpha})`
+                        : `rgba(140, 62, 74, ${alpha * 0.7})`;
+                    ctx.beginPath();
+                    ctx.arc(x, y, r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Decorative delicate inner border on the foil
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([6, 5]);
+                ctx.strokeRect(12, 12, w - 24, h - 24);
+                ctx.setLineDash([]);
+
+                // Centered prompt text on the foil
+                ctx.save();
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                // Subtle embossed shadow
+                ctx.shadowColor = 'rgba(255, 255, 255, 0.65)';
+                ctx.shadowBlur = 4;
+                ctx.shadowOffsetY = 1;
+
+                const fontSize = Math.max(15, Math.min(20, w * 0.048));
+                ctx.font = `600 ${fontSize}px "Poppins", sans-serif`;
+                ctx.fillStyle = '#5c2231';
+                ctx.fillText('Scratch here with your finger ✨', w / 2, h / 2 - 6);
+
+                ctx.font = `400 ${Math.max(11, fontSize * 0.62)}px "Poppins", sans-serif`;
+                ctx.fillStyle = 'rgba(92, 34, 49, 0.8)';
+                ctx.fillText('To reveal your surprise coupon', w / 2, h / 2 + fontSize * 0.95);
+                ctx.restore();
+
+                // Switch to eraser mode for scratching
+                ctx.globalCompositeOperation = 'destination-out';
+
+                // Reset reveal state
+                isRevealed = false;
+                strokeCount = 0;
+                canvas.style.opacity = '1';
+                canvas.style.pointerEvents = 'auto';
+                hintText.textContent = 'Use your finger or mouse to scratch the foil ✨';
+                hintText.classList.add('pulse-hint');
+            }
+
+            /**
+             * Translates mouse or touch event coordinates relative to the canvas.
+             */
+            function getPointerPos(e) {
+                const rect = canvas.getBoundingClientRect();
+                let clientX, clientY;
+
+                if (e.touches && e.touches.length > 0) {
+                    clientX = e.touches[0].clientX;
+                    clientY = e.touches[0].clientY;
+                } else if (e.changedTouches && e.changedTouches.length > 0) {
+                    clientX = e.changedTouches[0].clientX;
+                    clientY = e.changedTouches[0].clientY;
+                } else {
+                    clientX = e.clientX;
+                    clientY = e.clientY;
+                }
+
+                return {
+                    x: clientX - rect.left,
+                    y: clientY - rect.top
+                };
+            }
+
+            /**
+             * Erases a smooth stroke between the previous point and current point.
+             */
+            function scratchTo(point) {
+                if (isRevealed) return;
+
+                ctx.lineJoin = 'round';
+                ctx.lineCap = 'round';
+                ctx.lineWidth = BRUSH_RADIUS * 2;
+
+                ctx.beginPath();
+                if (lastPoint) {
+                    ctx.moveTo(lastPoint.x, lastPoint.y);
+                    ctx.lineTo(point.x, point.y);
+                    ctx.stroke();
+                } else {
+                    ctx.arc(point.x, point.y, BRUSH_RADIUS, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                lastPoint = point;
+                strokeCount++;
+
+                // Throttle pixel checks for silky smooth mobile performance
+                if (strokeCount % 6 === 0) {
+                    checkScratchProgress();
+                }
+            }
+
+            /**
+             * Calculates the approximate percentage of cleared pixels on the canvas.
+             * Once >= REVEAL_THRESHOLD, smoothly fades out remaining foil and celebrates.
+             */
+            function checkScratchProgress() {
+                if (isRevealed) return;
+
+                try {
+                    const width = canvas.width;
+                    const height = canvas.height;
+                    const imageData = ctx.getImageData(0, 0, width, height);
+                    const pixels = imageData.data;
+
+                    let transparentPixels = 0;
+                    // Sample every 16th pixel for fast calculation
+                    const step = 16;
+                    let totalSampled = 0;
+
+                    for (let i = 3; i < pixels.length; i += 4 * step) {
+                        totalSampled++;
+                        if (pixels[i] < 128) {
+                            transparentPixels++;
+                        }
+                    }
+
+                    const ratio = transparentPixels / totalSampled;
+
+                    if (ratio >= REVEAL_THRESHOLD) {
+                        revealFullCoupon();
+                    }
+                } catch (err) {
+                    console.warn('Could not calculate scratch progress:', err);
+                }
+            }
+
+            /**
+             * Smoothly fades away the remaining foil and triggers floating hearts/kisses.
+             */
+            function revealFullCoupon() {
+                isRevealed = true;
+                canvas.style.opacity = '0';
+                canvas.style.pointerEvents = 'none';
+
+                hintText.classList.remove('pulse-hint');
+                hintText.textContent = 'Surprise revealed! 💕';
+
+                launchCelebration();
+            }
+
+            /**
+             * Spawns floating hearts, sparkles, and kiss emojis rising from the card.
+             */
+            function launchCelebration() {
+                const emojis = ['💋', '💖', '✨', '💕', '🌹', '💗'];
+                const rect = container.getBoundingClientRect();
+                const count = 26;
+
+                for (let i = 0; i < count; i++) {
+                    setTimeout(() => {
+                        const particle = document.createElement('span');
+                        particle.className = 'celebration-particle';
+                        particle.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+
+                        const startX = rect.left + Math.random() * rect.width;
+                        const startY = rect.top + rect.height * (0.3 + Math.random() * 0.65);
+                        const duration = 2.0 + Math.random() * 1.6;
+                        const rotation = (Math.random() * 60 - 30) + 'deg';
+                        const size = 18 + Math.random() * 16;
+
+                        particle.style.left = `${startX}px`;
+                        particle.style.top = `${startY}px`;
+                        particle.style.fontSize = `${size}px`;
+                        particle.style.setProperty('--dur', `${duration}s`);
+                        particle.style.setProperty('--rot', rotation);
+
+                        document.body.appendChild(particle);
+
+                        // Clean up DOM node after animation finishes
+                        setTimeout(() => particle.remove(), duration * 1000 + 100);
+                    }, i * 75);
+                }
+            }
+
+            // Event Handlers (Mouse)
+            canvas.addEventListener('mousedown', (e) => {
+                isDrawing = true;
+                lastPoint = null;
+                scratchTo(getPointerPos(e));
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDrawing) return;
+                scratchTo(getPointerPos(e));
+            });
+
+            window.addEventListener('mouseup', () => {
+                if (isDrawing) {
+                    isDrawing = false;
+                    lastPoint = null;
+                    checkScratchProgress();
+                }
+            });
+
+            // Event Handlers (Touch for mobile)
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                isDrawing = true;
+                lastPoint = null;
+                scratchTo(getPointerPos(e));
+            }, { passive: false });
+
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (!isDrawing) return;
+                scratchTo(getPointerPos(e));
+            }, { passive: false });
+
+            canvas.addEventListener('touchend', () => {
+                if (isDrawing) {
+                    isDrawing = false;
+                    lastPoint = null;
+                    checkScratchProgress();
+                }
+            });
+
+            canvas.addEventListener('touchcancel', () => {
+                isDrawing = false;
+                lastPoint = null;
+            });
+
+            // Reset button handler
+            resetBtn.addEventListener('click', () => {
+                drawFoilOverlay();
+            });
+
+            // Responsive resize handling (redraws foil if not yet revealed)
+            let resizeTimer;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(() => {
+                    if (!isRevealed) {
+                        drawFoilOverlay();
+                    }
+                }, 200);
+            });
+
+            // Initialize app on load
+            window.addEventListener('load', () => {
+                buildWatermarkGrid();
+                drawFoilOverlay();
+            });
+
+            // Fallback immediate init in case load already fired
+            buildWatermarkGrid();
+            drawFoilOverlay();
+        })();
+    </script>
+</body>
+</html>
