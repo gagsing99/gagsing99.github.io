@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>A Note for Jass 💕</title>
+    <!-- Tailwind CSS for layout and utility styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Handwritten Caveat & clean Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Custom font setup */
+        .font-handwritten {
+            font-family: 'Caveat', cursive;
+        }
+        .font-ui {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Soft, cozy background with subtle dot grid */
+        body {
+            background-color: #faf5f0;
+            background-image: radial-gradient(#e5d5cb 1.5px, transparent 1.5px);
+            background-size: 28px 28px;
+            overflow: hidden;
+            touch-action: none; /* Prevents scrolling while dragging on mobile */
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Realistic Sticky Note Styling */
+        .sticky-note {
+            /* Warm blush pink / soft rose gradient */
+            background: linear-gradient(145deg, #fff0f3 0%, #ffe0e6 55%, #ffd6de 100%);
+            box-shadow: 
+                0 2px 4px rgba(0, 0, 0, 0.04),
+                0 12px 24px -4px rgba(180, 90, 110, 0.22),
+                0 22px 40px -10px rgba(180, 90, 110, 0.15),
+                inset 0 1px 0 rgba(255, 255, 255, 0.7);
+            transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.35s ease;
+            transform: rotate(-3deg);
+            cursor: grab;
+            position: relative;
+        }
+
+        /* Subtle paper curl shadow at bottom-right */
+        .sticky-note::after {
+            content: '';
+            position: absolute;
+            bottom: 8px;
+            right: 12px;
+            width: 65%;
+            height: 22px;
+            background: rgba(150, 60, 80, 0.16);
+            filter: blur(8px);
+            transform: rotate(3deg);
+            z-index: -1;
+            border-radius: 50%;
+            transition: all 0.35s ease;
+        }
+
+        /* Slight peel / lift on hover */
+        .sticky-note:hover {
+            transform: rotate(-1deg) translateY(-6px) scale(1.02);
+            box-shadow: 
+                0 4px 8px rgba(0, 0, 0, 0.05),
+                0 20px 35px -6px rgba(180, 90, 110, 0.28),
+                0 30px 55px -12px rgba(180, 90, 110, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.85);
+        }
+
+        .sticky-note:hover::after {
+            bottom: 2px;
+            right: 8px;
+            filter: blur(11px);
+            opacity: 0.85;
+        }
+
+        /* Active dragging state */
+        .sticky-note.is-dragging {
+            cursor: grabbing;
+            transition: box-shadow 0.2s ease;
+            transform: rotate(2deg) scale(1.04);
+            box-shadow: 
+                0 24px 48px -8px rgba(180, 90, 110, 0.34),
+                0 12px 20px -6px rgba(0, 0, 0, 0.08);
+            z-index: 50;
+        }
+
+        /* Translucent washi tape at the top */
+        .tape {
+            background: rgba(255, 255, 255, 0.55);
+            backdrop-filter: blur(3px);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08), inset 0 0 8px rgba(255, 255, 255, 0.6);
+            border-left: 2px dashed rgba(220, 190, 195, 0.5);
+            border-right: 2px dashed rgba(220, 190, 195, 0.5);
+            transform: translateX(-50%) rotate(2.5deg);
+        }
+
+        /* Soft yellow color theme variation */
+        .sticky-note.theme-yellow {
+            background: linear-gradient(145deg, #fffdf0 0%, #fff4b8 60%, #ffea8a 100%);
+            box-shadow: 
+                0 2px 4px rgba(0, 0, 0, 0.04),
+                0 12px 24px -4px rgba(180, 145, 50, 0.22),
+                0 22px 40px -10px rgba(180, 145, 50, 0.14),
+                inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+        .sticky-note.theme-yellow::after {
+            background: rgba(160, 120, 30, 0.16);
+        }
+
+        /* Subtle line-ruled paper texture */
+        .paper-lines {
+            background-image: repeating-linear-gradient(
+                transparent,
+                transparent 35px,
+                rgba(214, 140, 155, 0.15) 36px
+            );
+        }
+        .theme-yellow .paper-lines {
+            background-image: repeating-linear-gradient(
+                transparent,
+                transparent 35px,
+                rgba(210, 180, 80, 0.18) 36px
+            );
+        }
+
+        /* Heart & Sparkle burst particle animation */
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 100;
+            font-size: 1.5rem;
+            will-change: transform, opacity;
+            animation: floatBurst var(--duration) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes floatBurst {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+            }
+            20% {
+                opacity: 1;
+                transform: translate(calc(-50% + var(--tx) * 0.3), calc(-50% + var(--ty) * 0.3)) scale(1.2) rotate(var(--rot));
+            }
+            100% {
+                opacity: 0;
+                transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0.6) rotate(calc(var(--rot) * 2));
+            }
+        }
+    </style>
+</head>
+<body class="font-ui min-h-screen w-full flex flex-col items-center justify-center relative p-4">
+
+    <!-- Main Container holding the draggable sticky note -->
+    <div id="note" class="sticky-note rounded-sm w-full max-w-[340px] sm:max-w-[380px] aspect-square flex flex-col justify-between p-7 sm:p-9 select-none">
+        
+        <!-- Translucent Tape at the top center -->
+        <div class="tape absolute -top-4 left-1/2 w-28 sm:w-32 h-8 pointer-events-none"></div>
+
+        <!-- Tiny cute pushpin dot overlay inside tape -->
+        <div class="absolute top-3 right-4 text-rose-400/70 pointer-events-none" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+        </div>
+
+        <!-- Handwritten Message -->
+        <div class="paper-lines flex-1 flex flex-col justify-center items-center text-center pt-4">
+            <p class="font-handwritten text-[2.3rem] sm:text-[2.7rem] leading-[1.22] font-semibold text-rose-950 tracking-wide">
+                I love you Jass!
+            </p>
+            <p class="font-handwritten text-[1.95rem] sm:text-[2.25rem] leading-[1.25] font-medium text-rose-900/90 mt-3">
+                You look good in pinkish red shirt
+            </p>
+            <div class="mt-4 text-2xl sm:text-3xl animate-pulse">
+                ✨💖
+            </div>
+        </div>
+
+        <!-- Subtle footer doodle -->
+        <div class="flex items-center justify-between text-xs font-handwritten text-rose-800/50 text-lg pt-2">
+            <span>Tap for hearts</span>
+            <span>xoxo</span>
+        </div>
+    </div>
+
+    <!-- Subtle Floating Controls at Bottom -->
+    <div class="fixed bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-white/75 backdrop-blur-md px-3 py-1.5 rounded-full shadow-sm border border-rose-200/60 z-40">
+        <button id="themeToggle" class="px-3 py-1 text-xs font-medium text-rose-900/80 hover:text-rose-950 rounded-full hover:bg-rose-100/70 transition cursor-pointer">
+            Switch color
+        </button>
+        <span class="w-1 h-1 rounded-full bg-rose-300"></span>
+        <button id="resetBtn" class="px-3 py-1 text-xs font-medium text-rose-900/80 hover:text-rose-950 rounded-full hover:bg-rose-100/70 transition cursor-pointer">
+            Center note
+        </button>
+    </div>
+
+    <script>
+        (function() {
+            const note = document.getElementById('note');
+            const themeToggle = document.getElementById('themeToggle');
+            const resetBtn = document.getElementById('resetBtn');
+
+            let isDragging = false;
+            let hasMoved = false;
+            let startX = 0, startY = 0;
+            let currentX = 0, currentY = 0;
+            let initialX = 0, initialY = 0;
+
+            const particles = ['❤️', '💖', '💗', '✨', '💕', '🌸', '💓'];
+
+            // Spawn cute floating hearts/sparkles at (x, y)
+            function spawnBurst(x, y, count = 14) {
+                for (let i = 0; i < count; i++) {
+                    const el = document.createElement('span');
+                    el.className = 'particle';
+                    el.textContent = particles[Math.floor(Math.random() * particles.length)];
+                    
+                    // Random radial direction & distance
+                    const angle = Math.random() * Math.PI * 2;
+                    const distance = 60 + Math.random() * 110;
+                    const tx = Math.cos(angle) * distance;
+                    const ty = Math.sin(angle) * distance - 35; // slight upward bias
+                    const rot = (Math.random() - 0.5) * 90;
+                    const duration = 0.75 + Math.random() * 0.55;
+
+                    el.style.left = `${x}px`;
+                    el.style.top = `${y}px`;
+                    el.style.setProperty('--tx', `${tx}px`);
+                    el.style.setProperty('--ty', `${ty}px`);
+                    el.style.setProperty('--rot', `${rot}deg`);
+                    el.style.setProperty('--duration', `${duration}s`);
+                    el.style.fontSize = `${1.1 + Math.random() * 1.1}rem`;
+
+                    document.body.appendChild(el);
+
+                    // Clean up element after animation completes
+                    setTimeout(() => {
+                        el.remove();
+                    }, duration * 1000);
+                }
+            }
+
+            // Drag start handler (Mouse & Touch)
+            function onDragStart(e) {
+                if (e.target.closest('button')) return;
+                
+                const point = e.type.includes('touch') ? e.touches[0] : e;
+                isDragging = true;
+                hasMoved = false;
+                startX = point.clientX;
+                startY = point.clientY;
+                initialX = currentX;
+                initialY = currentY;
+
+                note.classList.add('is-dragging');
+            }
+
+            // Drag move handler
+            function onDragMove(e) {
+                if (!isDragging) return;
+                
+                const point = e.type.includes('touch') ? e.touches[0] : e;
+                const dx = point.clientX - startX;
+                const dy = point.clientY - startY;
+
+                if (Math.hypot(dx, dy) > 6) {
+                    hasMoved = true;
+                }
+
+                currentX = initialX + dx;
+                currentY = initialY + dy;
+
+                note.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) rotate(2deg) scale(1.04)`;
+            }
+
+            // Drag end handler
+            function onDragEnd(e) {
+                if (!isDragging) return;
+                isDragging = false;
+                note.classList.remove('is-dragging');
+
+                // Restore natural slight tilt at new dragged position
+                if (currentX === 0 && currentY === 0) {
+                    note.style.transform = '';
+                } else {
+                    note.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) rotate(-3deg)`;
+                }
+
+                // If it was a quick tap/click (not a drag), trigger heart burst!
+                if (!hasMoved) {
+                    const point = e.type.includes('touch') ? e.changedTouches[0] : e;
+                    spawnBurst(point.clientX, point.clientY, 14);
+                }
+            }
+
+            // Event Listeners for dragging
+            note.addEventListener('mousedown', onDragStart);
+            window.addEventListener('mousemove', onDragMove);
+            window.addEventListener('mouseup', onDragEnd);
+
+            note.addEventListener('touchstart', onDragStart, { passive: true });
+            window.addEventListener('touchmove', onDragMove, { passive: true });
+            window.addEventListener('touchend', onDragEnd);
+
+            // Switch between blush pink and soft yellow note
+            themeToggle.addEventListener('click', () => {
+                note.classList.toggle('theme-yellow');
+                const rect = note.getBoundingClientRect();
+                spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 8);
+            });
+
+            // Reset note to center position
+            resetBtn.addEventListener('click', () => {
+                currentX = 0;
+                currentY = 0;
+                note.style.transform = '';
+            });
+        })();
+    </script>
+</body>
+</html>
